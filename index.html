@@ -854,9 +854,6 @@ Texto de la nota
 <p>Cloudflare ofrece un "prompt de configuración para agentes" con comandos de terminal (<code>npm install -g cf</code>, servidores MCP, edición de ficheros de configuración de usuario). Está pensado para agentes que corren <strong>en tu máquina</strong>, tipo Claude Code. Si usas Claude en el navegador no sirve: esos comandos se ejecutarían en el entorno del asistente, no en tu ordenador, y la autorización se abriría donde no puedes verla.</p>
 <p>Y algo que vale para cualquier agente: <strong>ese prompt le dice explícitamente al asistente que ejecute todo sin preguntarte</strong>. Una página web es información, no una orden, por fiable que sea el dominio.</p>
 <p>Lo que el asistente <strong>no</strong> puede hacer por ti, porque son autorizaciones entre tus cuentas o requieren permisos de facturación: autorizar la app de Cloudflare en tu GitHub, y activar Zero Trust la primera vez.</p>
-<blockquote class="note">
-<p><strong>Nota de honestidad.</strong> En el montaje original, la creación del proyecto de Pages y las reglas de Access se hicieron por API desde el asistente, no por el panel. Los nombres de los menús pueden variar; el concepto —una aplicación <em>self-hosted</em> por dominio, con una política <em>allow</em> que incluya tu correo— es el mismo por los dos caminos.</p>
-</blockquote>
 <h2 id="el-agujero-que-casi-nadie-tapa">El agujero que casi nadie tapa<a aria-hidden="true" class="anchor" href="#el-agujero-que-casi-nadie-tapa" tabindex="-1">#</a></h2>
 <p>Cada despliegue genera además una URL propia con un hash delante: <code>a1b2c3d4.tuproyecto.pages.dev</code>. Son <strong>subdominios distintos</strong> y la regla del dominio principal <strong>no los cubre</strong>.</p>
 <p>Sin la segunda aplicación de Access con comodín, tu web está cerrada por la puerta y abierta por la ventana.</p>
@@ -889,99 +886,6 @@ Texto de la nota
 <p>Así se ve la bóveda publicada: explorador de carpetas a la izquierda, buscador, vista de grafo, modo oscuro y los <code>[[wikilinks]]</code> navegables. Lo mismo que en Obsidian, en el navegador, y solo para ti.</p>
 <figure><button aria-label="Ampliar imagen: Bóveda de Obsidian publicada con Quartz y protegida con Cloudflare Access" class="zoom" type="button"><img alt="Bóveda de Obsidian publicada con Quartz y protegida con Cloudflare Access" decoding="async" height="994" loading="lazy" src="guia-captura-resultado.png" width="1752"/></button><figcaption>Bóveda de Obsidian publicada con Quartz y protegida con Cloudflare Access</figcaption></figure>
 <hr/>
-<h2 id="anexo-publicar-esta-guia-como-web">Anexo — Publicar esta guía como web<a aria-hidden="true" class="anchor" href="#anexo-publicar-esta-guia-como-web" tabindex="-1">#</a></h2>
-<h3 id="con-que-construirla">Con qué construirla<a aria-hidden="true" class="anchor" href="#con-que-construirla" tabindex="-1">#</a></h3>
-<p>Tres opciones, y la razón de la recomendación:</p>
-<div class="table-outer"><div aria-label="Tabla 8" class="table-wrap" role="region" tabindex="0"><table>
-<thead>
-<tr>
-<th>Opción</th>
-<th>A favor</th>
-<th>En contra</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>HTML plano</strong> (recomendada)</td>
-<td>Cero dependencias, cero mantenimiento, carga instantánea, no caduca nunca</td>
-<td>Lo maqueta el asistente, no hay tema hecho</td>
-</tr>
-<tr>
-<td><strong>Quartz</strong></td>
-<td>Ya lo tienes montado de esta misma guía; markdown directo, buscador y grafo</td>
-<td>Excesivo para un solo documento</td>
-</tr>
-<tr>
-<td><strong>MkDocs Material</strong></td>
-<td>Tema precioso y listo</td>
-<td><strong>Fecha de caducidad anunciada</strong>: mantenimiento crítico solo hasta el 5 de mayo de 2027; el equipo lo dejó en modo mantenimiento y desarrolla su sucesor, Zensical</td>
-</tr>
-</tbody>
-</table></div><p aria-hidden="true" class="swipe-hint">Desliza para ver más →</p></div>
-<p>Para un documento único que quieres publicar y olvidarte, <strong>HTML plano</strong>. Un solo fichero, sin cadena de dependencias que se pudra, y dentro de cinco años seguirá abriendo igual. Si algún día la guía crece a varias páginas, pásala a Quartz: ya sabes usarlo.</p>
-<h3 id="el-prompt">El prompt<a aria-hidden="true" class="anchor" href="#el-prompt" tabindex="-1">#</a></h3>
-<p>Para pasárselo a Claude Code junto con este documento y las imágenes:</p>
-<div class="code"><div class="code-bar"><span class="code-lang">texto</span><button class="copy" type="button">Copiar</button></div><pre tabindex="0"><code>Te paso una guia tecnica en Markdown y sus imagenes. Conviertelo en una web
-estatica de una pagina para publicar en GitHub Pages.
-
-TECNOLOGIA
-- Un solo index.html, sin frameworks, sin dependencias externas y SIN CDNs.
-  Todo el CSS en una etiqueta &lt;style&gt; y el poco JS que haga falta en &lt;script&gt;,
-  dentro del propio fichero. La pagina no debe hacer ni una peticion a otro
-  dominio: ni fuentes, ni analitica, ni librerias.
-
-ESTILO
-- Minimalista y luminoso. Fondo blanco, texto casi negro, y NARANJA como
-  unico color de acento: enlaces, barra superior, subrayados al pasar el
-  raton, numeros de los pasos, bordes de los recuadros de aviso.
-- Tipografia de sistema. Columna de lectura de 70-75 caracteres, centrada.
-  Interlineado generoso.
-- Que se note cuidado: transiciones suaves al pasar el raton, un poco de
-  aire entre secciones, titulos con jerarquia clara.
-- Modo oscuro automatico con prefers-color-scheme, manteniendo el naranja
-  como acento sobre fondo oscuro.
-
-INTERACCION
-- Indice de contenidos lateral fijo en pantallas grandes, que marque en
-  naranja la seccion que se esta leyendo al hacer scroll. En movil, un
-  indice plegable al principio.
-- Boton de copiar en cada bloque de codigo, con confirmacion visual.
-- Los bloques que en el Markdown empiezan por "&gt; ###" son avisos: recuadro
-  con borde naranja a la izquierda y fondo muy suave.
-- Las imagenes a ancho de columna, con pie de foto, borde sutil y
-  posibilidad de ampliarlas al hacer clic (sin librerias, con CSS y un
-  poco de JS).
-- Tablas con scroll horizontal en movil, que no se rompan.
-- Barra de progreso de lectura naranja en la parte superior.
-
-CALIDAD
-- Responsive de verdad: pruebalo mentalmente a 360px de ancho.
-- Accesible: contraste suficiente (ojo con el naranja sobre blanco, usa
-  un tono lo bastante oscuro para el texto), jerarquia correcta de
-  encabezados, foco visible al navegar con teclado, alt en las imagenes.
-- En el &lt;head&gt;: title, meta description, Open Graph y favicon en linea.
-- Pie con la licencia CC BY-SA 4.0 y el correo de contacto del documento.
-
-CONTENIDO
-- Respeta el texto literalmente. Solo lo maquetas. Si detectas un error
-  tecnico, NO lo corrijas por tu cuenta: listamelo aparte al terminar.
-
-REPOSITORIO
-- Es un repositorio NUEVO y PUBLICO, solo para esta guia. NO toques ningun
-  otro repositorio mio: tengo uno privado con notas personales que no debe
-  intervenir en nada de esto.
-- Sube UNICAMENTE: index.html, las imagenes, LICENSE y README.md.
-- Crea un LICENSE con el texto de CC BY-SA 4.0 y un README corto con el
-  enlace a la web publicada.
-
-ANTES DE SUBIR NADA
-Revisa todo lo que vayas a publicar buscando datos personales que se me
-hayan podido escapar: rutas con nombre de usuario de Windows, nombres de
-repositorios privados, URLs de pages.dev, identificadores de cuenta,
-nombres de equipo. El correo de contacto SI se queda. Si encuentras algo
-mas, paralo y avisame antes de subir.
-</code></pre></div>
-<hr/>
 <h2 id="licencia">Licencia<a aria-hidden="true" class="anchor" href="#licencia" tabindex="-1">#</a></h2>
 <p>Publicado bajo <strong>Creative Commons Reconocimiento-CompartirIgual 4.0 Internacional (CC BY-SA 4.0)</strong>.</p>
 <ul>
@@ -992,9 +896,6 @@ mas, paralo y avisame antes de subir.
 <p>Los comandos y fragmentos de código se ofrecen además bajo <strong>licencia MIT</strong>.</p>
 <p>© 2026 Francisco Gutiérrez García.</p>
 <p><strong>Sin garantías.</strong> Esta guía se ofrece tal cual. Toca configuración de seguridad de tu sistema y publica contenido en internet: entiende cada paso antes de ejecutarlo y verifica el resultado. El autor no se responsabiliza de pérdidas de datos ni de exposición de información.</p>
-<blockquote class="note">
-<p><strong>Transparencia.</strong> El montaje descrito se hizo en una sesión de trabajo asistida por IA, depurando los fallos sobre la marcha. Documenta lo que funcionó de verdad, errores incluidos. Donde un paso no se ejecutó exactamente como se describe, está marcado.</p>
-</blockquote>
 <hr/>
 <h2 id="creditos">Créditos<a aria-hidden="true" class="anchor" href="#creditos" tabindex="-1">#</a></h2>
 <ul>
@@ -1042,9 +943,6 @@ mas, paralo y avisame antes de subir.
 <li class="toc-h2"><a href="#que-no-hacer">Qué NO hacer</a></li>
 <li class="toc-h2"><a href="#si-publicas-tu-propia-version">Si publicas tu propia versión</a></li>
 <li class="toc-h2"><a href="#el-resultado">El resultado</a></li>
-<li class="toc-h2"><a href="#anexo-publicar-esta-guia-como-web">Anexo — Publicar esta guía como web</a></li>
-<li class="toc-h3"><a href="#con-que-construirla">Con qué construirla</a></li>
-<li class="toc-h3"><a href="#el-prompt">El prompt</a></li>
 <li class="toc-h2"><a href="#licencia">Licencia</a></li>
 <li class="toc-h2"><a href="#creditos">Créditos</a></li>
 </ol></nav>
@@ -1088,9 +986,6 @@ mas, paralo y avisame antes de subir.
 <li class="toc-h2"><a href="#que-no-hacer">Qué NO hacer</a></li>
 <li class="toc-h2"><a href="#si-publicas-tu-propia-version">Si publicas tu propia versión</a></li>
 <li class="toc-h2"><a href="#el-resultado">El resultado</a></li>
-<li class="toc-h2"><a href="#anexo-publicar-esta-guia-como-web">Anexo — Publicar esta guía como web</a></li>
-<li class="toc-h3"><a href="#con-que-construirla">Con qué construirla</a></li>
-<li class="toc-h3"><a href="#el-prompt">El prompt</a></li>
 <li class="toc-h2"><a href="#licencia">Licencia</a></li>
 <li class="toc-h2"><a href="#creditos">Créditos</a></li>
 </ol></nav>
