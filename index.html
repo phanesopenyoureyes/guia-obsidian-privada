@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tu bóveda de Obsidian como web privada, gratis y automática</title>
+<meta name="description" content="Guía completa para publicar tu bóveda de Obsidian como web privada y gratuita con Git, Quartz 5 y Cloudflare Access, con los errores reales que te vas a encontrar.">
+<meta name="author" content="Francisco Gutiérrez García">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#15120f" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="es_ES">
+<meta property="og:title" content="Tu bóveda de Obsidian como web privada, gratis y automática">
+<meta property="og:description" content="Obsidian + Git + Quartz 5 + Cloudflare Access. Guía completa, con los errores reales que te vas a encontrar.">
+<meta property="og:url" content="https://phanesopenyoureyes.github.io/guia-obsidian-privada/">
+<meta property="og:image" content="https://phanesopenyoureyes.github.io/guia-obsidian-privada/guia-captura-resultado.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ea580c'/%3E%3Cpath d='M32 12 46 22v20L32 52 18 42V22z' fill='none' stroke='%23fff' stroke-width='4' stroke-linejoin='round'/%3E%3Crect x='26' y='30' width='12' height='10' rx='2' fill='%23fff'/%3E%3Cpath d='M28 30v-3a4 4 0 0 1 8 0v3' fill='none' stroke='%23fff' stroke-width='3'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#ffffff; --bg-soft:#fafaf9; --text:#1c1917; --muted:#57534e; --line:#e7e5e4;
+  --accent:#ea580c;        /* naranja de barras y bordes */
+  --accent-text:#c2410c;   /* naranja para texto: 5,2:1 sobre blanco */
+  --accent-soft:#fff7ed; --code-bg:#f5f5f4; --code-text:#1c1917;
+  --measure:72ch; --radius:10px;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"Cascadia Code",Consolas,"Liberation Mono",Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#15120f; --bg-soft:#1c1915; --text:#ece8e3; --muted:#b0a89f; --line:#34302b;
+    --accent:#f97316; --accent-text:#fb923c; --accent-soft:#2a1d12; --code-bg:#201c18; --code-text:#ece8e3;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:1.0625rem;line-height:1.75}
+::selection{background:var(--accent);color:#fff}
+
+/* Barra de progreso */
+.progress{position:fixed;inset:0 0 auto 0;height:3px;z-index:50;background:transparent}
+.progress span{display:block;height:100%;width:100%;background:var(--accent);transform-origin:0 50%;transform:scaleX(0)}
+
+.skip{position:absolute;left:-999px;top:0;background:var(--accent-text);color:#fff;padding:.5rem 1rem;z-index:60}
+.skip:focus{left:1rem;top:1rem}
+
+/* Layout */
+.layout{display:grid;grid-template-columns:minmax(0,1fr);max-width:1240px;margin:0 auto;padding:0 1.25rem}
+@media (min-width:1100px){.layout{grid-template-columns:270px minmax(0,var(--measure));gap:4rem;justify-content:center}}
+main{min-width:0;max-width:var(--measure);margin:0 auto;width:100%;padding:3rem 0 2rem}
+
+/* Indice */
+.toc-side{display:none}
+@media (min-width:1100px){
+  .toc-side{display:block;position:sticky;top:0;align-self:start;max-height:100vh;overflow-y:auto;padding:3rem 0 2rem;scrollbar-width:thin}
+}
+.toc-title{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:0 0 .75rem}
+.toc-list{list-style:none;margin:0;padding:0;font-size:.875rem;line-height:1.4}
+.toc-list a{display:block;padding:.3rem .75rem;color:var(--muted);text-decoration:none;border-left:2px solid var(--line);transition:color .2s,border-color .2s,background .2s}
+.toc-list a:hover{color:var(--text);border-left-color:var(--muted)}
+.toc-list a.active{color:var(--accent-text);border-left-color:var(--accent);background:var(--accent-soft);font-weight:600}
+.toc-list .toc-h3 a{padding-left:1.6rem;font-size:.8125rem}
+.toc-list .toc-part a{margin-top:.9rem;font-weight:700;color:var(--text);text-transform:uppercase;letter-spacing:.04em;font-size:.75rem}
+.toc-mobile{margin:0 0 2.5rem;border:1px solid var(--line);border-radius:var(--radius);background:var(--bg-soft)}
+.toc-mobile summary{cursor:pointer;padding:.85rem 1rem;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center}
+.toc-mobile summary::-webkit-details-marker{display:none}
+.toc-mobile summary::after{content:"";width:.55rem;height:.55rem;border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);transform:rotate(45deg);transition:transform .2s;margin-right:.25rem}
+.toc-mobile[open] summary::after{transform:rotate(-135deg)}
+.toc-mobile nav{padding:0 .5rem 1rem;max-height:60vh;overflow-y:auto}
+@media (min-width:1100px){.toc-mobile{display:none}}
+
+/* Tipografia */
+.doc-header{margin-bottom:2.5rem}
+h1{font-size:clamp(2rem,5vw,2.9rem);line-height:1.15;letter-spacing:-.02em;margin:0 0 1rem;font-weight:800}
+.doc-header h1 + p strong{color:var(--accent-text)}
+.doc-header p{margin:.15rem 0;color:var(--muted)}
+.doc-header p:nth-of-type(2){margin-top:1.25rem}
+h2,h3,h4{line-height:1.3;scroll-margin-top:1.5rem;position:relative}
+h2{font-size:1.6rem;margin:3.5rem 0 1rem;letter-spacing:-.01em;padding-bottom:.4rem;border-bottom:1px solid var(--line)}
+h2.part{font-size:clamp(1.6rem,4vw,2.1rem);margin-top:5rem;padding:1.25rem 0 .6rem;border-bottom:3px solid var(--accent);letter-spacing:.01em}
+h3{font-size:1.25rem;margin:2.5rem 0 .75rem}
+h4{font-size:1.05rem;margin:2rem 0 .5rem}
+.anchor{margin-left:.45rem;color:var(--accent-text);text-decoration:none;opacity:0;transition:opacity .2s;font-weight:400}
+h2:hover .anchor,h3:hover .anchor{opacity:.8}
+p,ul,ol{margin:0 0 1.15rem}
+li{margin:.3rem 0}
+li::marker{color:var(--accent-text)}
+ol>li::marker{font-weight:700}
+strong{font-weight:700}
+hr{border:0;height:1px;background:var(--line);margin:3rem 0}
+
+a{color:var(--accent-text);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em;transition:text-decoration-color .2s,text-decoration-thickness .2s,color .2s}
+a:hover{text-decoration-thickness:2px;text-decoration-color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:4px}
+
+/* Codigo */
+code{font-family:var(--mono);font-size:.88em;background:var(--code-bg);color:var(--code-text);padding:.12em .38em;border-radius:5px;border:1px solid var(--line);overflow-wrap:anywhere}
+.code{margin:1.25rem 0 1.6rem;border:1px solid var(--line);border-radius:var(--radius);background:var(--code-bg);overflow:hidden;transition:border-color .2s}
+.code:hover{border-color:var(--accent)}
+.code-bar{display:flex;justify-content:space-between;align-items:center;padding:.35rem .5rem .35rem .9rem;border-bottom:1px solid var(--line);font-size:.75rem}
+.code-lang{color:var(--muted);font-family:var(--mono);text-transform:lowercase}
+.copy{font:600 .75rem var(--font);color:var(--accent-text);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:.3rem .7rem;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.copy:hover{border-color:var(--accent)}
+.copy.ok{background:var(--accent);border-color:var(--accent);color:#fff}
+pre{margin:0;padding:1rem 1.1rem;overflow-x:auto;font-size:.84rem;line-height:1.6;tab-size:4}
+pre code{background:none;border:0;padding:0;font-size:inherit;border-radius:0;overflow-wrap:normal}
+
+/* Avisos y notas */
+.callout{margin:1.75rem 0;padding:1.1rem 1.3rem;border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 var(--radius) var(--radius) 0}
+.callout-title{font-weight:700;font-size:1.05rem;margin:0 0 .5rem}
+.callout>:last-child{margin-bottom:0}
+.callout .code{background:var(--bg)}
+blockquote.note{margin:1.5rem 0;padding:.9rem 1.2rem;border-left:3px solid var(--line);background:var(--bg-soft);border-radius:0 var(--radius) var(--radius) 0;color:var(--text)}
+blockquote.note>:last-child{margin-bottom:0}
+
+/* Tablas */
+.table-wrap{overflow-x:auto;margin:1.25rem 0 1.75rem;border:1px solid var(--line);border-radius:var(--radius)}
+table{border-collapse:collapse;width:100%;font-size:.92rem;line-height:1.5}
+th,td{text-align:left;padding:.6rem .85rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--bg-soft);font-weight:700;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+tbody tr{transition:background .15s}
+tbody tr:hover{background:var(--accent-soft)}
+
+/* Figuras */
+figure{margin:1.75rem 0 2rem}
+.zoom{display:block;width:100%;padding:0;margin:0;border:1px solid var(--line);border-radius:var(--radius);background:var(--bg-soft);cursor:zoom-in;overflow:hidden;transition:border-color .2s,box-shadow .2s}
+.zoom:hover{border-color:var(--accent);box-shadow:0 6px 24px -12px rgba(234,88,12,.5)}
+.zoom img{display:block;max-width:100%;height:auto;margin:0 auto}
+figcaption{font-size:.85rem;color:var(--muted);margin-top:.6rem;text-align:center}
+
+/* Visor de imagenes */
+dialog.lightbox{border:0;padding:0;background:transparent;max-width:96vw;max-height:94vh}
+dialog.lightbox::backdrop{background:rgba(10,8,6,.86)}
+dialog.lightbox img{display:block;max-width:96vw;max-height:86vh;width:auto;height:auto;border-radius:8px;cursor:zoom-out}
+dialog.lightbox p{color:#eee;text-align:center;font-size:.9rem;margin:.6rem 0 0}
+dialog.lightbox .close{position:fixed;top:1rem;right:1rem;font:600 .9rem var(--font);background:#fff;color:#1c1917;border:0;border-radius:999px;padding:.45rem .9rem;cursor:pointer}
+
+/* details del prompt manual */
+main details:not(.toc-mobile){margin:1.25rem 0;border:1px solid var(--line);border-radius:var(--radius);padding:.2rem 1rem}
+main details:not(.toc-mobile)>summary{cursor:pointer;padding:.6rem 0;font-weight:600;color:var(--accent-text)}
+main details[open]:not(.toc-mobile)>summary{border-bottom:1px solid var(--line);margin-bottom:1rem}
+
+/* Pie */
+.site-footer{max-width:var(--measure);margin:4rem auto 0;padding:2rem 1.25rem 3rem;border-top:3px solid var(--accent);font-size:.9rem;color:var(--muted);text-align:center}
+.site-footer p{margin:.35rem 0}
+
+@media (max-width:480px){
+  body{font-size:1rem}
+  main{padding-top:2rem}
+  pre{font-size:.78rem}
+  th,td{padding:.5rem .6rem}
+  .callout{padding:1rem}
+}
+@media print{.progress,.toc-side,.toc-mobile,.copy{display:none}.code{break-inside:avoid}}
+</style>
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<div class="progress" aria-hidden="true"><span></span></div>
+<div class="layout">
+  <aside class="toc-side" aria-label="Índice de contenidos">
+    <p class="toc-title">Contenido</p>
+    <nav><ol class="toc-list">
+<li class="toc-h2"><a href="#licencia">Licencia</a></li>
+<li class="toc-h2"><a href="#de-donde-sale-esto">De dónde sale esto</a></li>
+<li class="toc-h2"><a href="#el-problema-en-una-frase">El problema, en una frase</a></li>
+<li class="toc-h3"><a href="#las-soluciones-que-existen-y-por-que-fallan">Las soluciones que existen, y por qué fallan</a></li>
+<li class="toc-h3"><a href="#que-hay-publicado-sobre-esto">Qué hay publicado sobre esto</a></li>
+<li class="toc-h2"><a href="#que-consigues">Qué consigues</a></li>
+<li class="toc-part"><a href="#parte-a-receta-rapida">PARTE A — RECETA RÁPIDA</a></li>
+<li class="toc-h3"><a href="#bloque-0-tus-datos">Bloque 0 — Tus datos</a></li>
+<li class="toc-h3"><a href="#bloque-1-instalar-git-y-node">Bloque 1 — Instalar Git y Node</a></li>
+<li class="toc-h3"><a href="#bloque-2-identidad-de-git">Bloque 2 — Identidad de Git</a></li>
+<li class="toc-h3"><a href="#bloque-3-manual-crear-el-repositorio">Bloque 3 — MANUAL: crear el repositorio</a></li>
+<li class="toc-h3"><a href="#bloque-4-convertir-la-boveda-en-repositorio-y-subirla">Bloque 4 — Convertir la bóveda en repositorio y subirla</a></li>
+<li class="toc-h3"><a href="#bloque-5-el-plugin-de-obsidian-la-automatizacion">Bloque 5 — El plugin de Obsidian (la automatización)</a></li>
+<li class="toc-h3"><a href="#bloque-6-limpiar-las-notas-antes-de-construir">Bloque 6 — Limpiar las notas antes de construir</a></li>
+<li class="toc-h3"><a href="#bloque-7-quartz-en-local">Bloque 7 — Quartz en local</a></li>
+<li class="toc-h3"><a href="#bloque-8-llevar-quartz-al-repositorio">Bloque 8 — Llevar Quartz al repositorio</a></li>
+<li class="toc-h3"><a href="#bloque-9-cloudflare">Bloque 9 — Cloudflare</a></li>
+<li class="toc-h3"><a href="#bloque-10-comprobar-que-esta-protegida">Bloque 10 — Comprobar que está protegida</a></li>
+<li class="toc-part"><a href="#parte-b-la-guia-explicada">PARTE B — LA GUÍA EXPLICADA</a></li>
+<li class="toc-h2"><a href="#las-piezas">Las piezas</a></li>
+<li class="toc-h2"><a href="#limites-del-plan-gratuito">Límites del plan gratuito</a></li>
+<li class="toc-h2"><a href="#el-plugin-de-obsidian">El plugin de Obsidian</a></li>
+<li class="toc-h2"><a href="#los-dos-problemas-que-vas-a-tener">Los dos problemas que vas a tener</a></li>
+<li class="toc-h3"><a href="#1-notas-que-empiezan-por">1. Notas que empiezan por ---</a></li>
+<li class="toc-h3"><a href="#2-la-portada-da-404">2. La portada da 404</a></li>
+<li class="toc-h2"><a href="#decisiones-de-diseno-y-por-que">Decisiones de diseño, y por qué</a></li>
+<li class="toc-h2"><a href="#sobre-conectar-claude-a-cloudflare">Sobre conectar Claude a Cloudflare</a></li>
+<li class="toc-h2"><a href="#el-agujero-que-casi-nadie-tapa">El agujero que casi nadie tapa</a></li>
+<li class="toc-h2"><a href="#mantenimiento">Mantenimiento</a></li>
+<li class="toc-h2"><a href="#que-no-hacer">Qué NO hacer</a></li>
+<li class="toc-h2"><a href="#si-publicas-tu-propia-version">Si publicas tu propia versión</a></li>
+<li class="toc-h2"><a href="#el-resultado">El resultado</a></li>
+<li class="toc-h2"><a href="#anexo-publicar-esta-guia-como-web">Anexo — Publicar esta guía como web</a></li>
+<li class="toc-h3"><a href="#con-que-construirla">Con qué construirla</a></li>
+<li class="toc-h3"><a href="#el-prompt">El prompt</a></li>
+<li class="toc-h2"><a href="#creditos">Créditos</a></li>
+</ol></nav>
+  </aside>
+  <main id="contenido">
+    <details class="toc-mobile">
+      <summary>Índice de contenidos</summary>
+      <nav aria-label="Índice de contenidos"><ol class="toc-list">
+<li class="toc-h2"><a href="#licencia">Licencia</a></li>
+<li class="toc-h2"><a href="#de-donde-sale-esto">De dónde sale esto</a></li>
+<li class="toc-h2"><a href="#el-problema-en-una-frase">El problema, en una frase</a></li>
+<li class="toc-h3"><a href="#las-soluciones-que-existen-y-por-que-fallan">Las soluciones que existen, y por qué fallan</a></li>
+<li class="toc-h3"><a href="#que-hay-publicado-sobre-esto">Qué hay publicado sobre esto</a></li>
+<li class="toc-h2"><a href="#que-consigues">Qué consigues</a></li>
+<li class="toc-part"><a href="#parte-a-receta-rapida">PARTE A — RECETA RÁPIDA</a></li>
+<li class="toc-h3"><a href="#bloque-0-tus-datos">Bloque 0 — Tus datos</a></li>
+<li class="toc-h3"><a href="#bloque-1-instalar-git-y-node">Bloque 1 — Instalar Git y Node</a></li>
+<li class="toc-h3"><a href="#bloque-2-identidad-de-git">Bloque 2 — Identidad de Git</a></li>
+<li class="toc-h3"><a href="#bloque-3-manual-crear-el-repositorio">Bloque 3 — MANUAL: crear el repositorio</a></li>
+<li class="toc-h3"><a href="#bloque-4-convertir-la-boveda-en-repositorio-y-subirla">Bloque 4 — Convertir la bóveda en repositorio y subirla</a></li>
+<li class="toc-h3"><a href="#bloque-5-el-plugin-de-obsidian-la-automatizacion">Bloque 5 — El plugin de Obsidian (la automatización)</a></li>
+<li class="toc-h3"><a href="#bloque-6-limpiar-las-notas-antes-de-construir">Bloque 6 — Limpiar las notas antes de construir</a></li>
+<li class="toc-h3"><a href="#bloque-7-quartz-en-local">Bloque 7 — Quartz en local</a></li>
+<li class="toc-h3"><a href="#bloque-8-llevar-quartz-al-repositorio">Bloque 8 — Llevar Quartz al repositorio</a></li>
+<li class="toc-h3"><a href="#bloque-9-cloudflare">Bloque 9 — Cloudflare</a></li>
+<li class="toc-h3"><a href="#bloque-10-comprobar-que-esta-protegida">Bloque 10 — Comprobar que está protegida</a></li>
+<li class="toc-part"><a href="#parte-b-la-guia-explicada">PARTE B — LA GUÍA EXPLICADA</a></li>
+<li class="toc-h2"><a href="#las-piezas">Las piezas</a></li>
+<li class="toc-h2"><a href="#limites-del-plan-gratuito">Límites del plan gratuito</a></li>
+<li class="toc-h2"><a href="#el-plugin-de-obsidian">El plugin de Obsidian</a></li>
+<li class="toc-h2"><a href="#los-dos-problemas-que-vas-a-tener">Los dos problemas que vas a tener</a></li>
+<li class="toc-h3"><a href="#1-notas-que-empiezan-por">1. Notas que empiezan por ---</a></li>
+<li class="toc-h3"><a href="#2-la-portada-da-404">2. La portada da 404</a></li>
+<li class="toc-h2"><a href="#decisiones-de-diseno-y-por-que">Decisiones de diseño, y por qué</a></li>
+<li class="toc-h2"><a href="#sobre-conectar-claude-a-cloudflare">Sobre conectar Claude a Cloudflare</a></li>
+<li class="toc-h2"><a href="#el-agujero-que-casi-nadie-tapa">El agujero que casi nadie tapa</a></li>
+<li class="toc-h2"><a href="#mantenimiento">Mantenimiento</a></li>
+<li class="toc-h2"><a href="#que-no-hacer">Qué NO hacer</a></li>
+<li class="toc-h2"><a href="#si-publicas-tu-propia-version">Si publicas tu propia versión</a></li>
+<li class="toc-h2"><a href="#el-resultado">El resultado</a></li>
+<li class="toc-h2"><a href="#anexo-publicar-esta-guia-como-web">Anexo — Publicar esta guía como web</a></li>
+<li class="toc-h3"><a href="#con-que-construirla">Con qué construirla</a></li>
+<li class="toc-h3"><a href="#el-prompt">El prompt</a></li>
+<li class="toc-h2"><a href="#creditos">Créditos</a></li>
+</ol></nav>
+    </details>
+<header class="doc-header"><h1>Tu bóveda de Obsidian como web privada, gratis y automática</h1>
+<p><strong>Obsidian + Git + Quartz 5 + Cloudflare Access</strong><br/>
+Guía completa, con los errores reales que te vas a encontrar.</p>
+<p>Autor: <strong>Francisco Gutiérrez García</strong><br/>
+Contacto: <strong>fgg170708@proton.me</strong><br/>
+Última revisión: <strong>diciembre de 2026</strong></p>
+</header><hr/>
+<h2 id="licencia">Licencia<a aria-hidden="true" class="anchor" href="#licencia" tabindex="-1">#</a></h2>
+<p>Publicado bajo <strong>Creative Commons Reconocimiento-CompartirIgual 4.0 Internacional (CC BY-SA 4.0)</strong>.</p>
+<ul>
+<li><strong>Es gratis y libre.</strong> Cópiala, tradúcela, adáptala, republícala.</li>
+<li><strong>Cita al autor.</strong> Si la reutilizas, nombra a Francisco Gutiérrez García y enlaza al original.</li>
+<li><strong>Compártela igual.</strong> Las versiones derivadas llevan esta misma licencia. Nadie puede cerrar esto y presentarlo como suyo.</li>
+</ul>
+<p>Los comandos y fragmentos de código se ofrecen además bajo <strong>licencia MIT</strong>.</p>
+<p>© 2026 Francisco Gutiérrez García.</p>
+<p><strong>Sin garantías.</strong> Esta guía se ofrece tal cual. Toca configuración de seguridad de tu sistema y publica contenido en internet: entiende cada paso antes de ejecutarlo y verifica el resultado. El autor no se responsabiliza de pérdidas de datos ni de exposición de información.</p>
+<blockquote class="note">
+<p><strong>Transparencia.</strong> El montaje descrito se hizo en una sesión de trabajo asistida por IA, depurando los fallos sobre la marcha. Documenta lo que funcionó de verdad, errores incluidos. Donde un paso no se ejecutó exactamente como se describe, está marcado.</p>
+</blockquote>
+<hr/>
+<h2 id="de-donde-sale-esto">De dónde sale esto<a aria-hidden="true" class="anchor" href="#de-donde-sale-esto" tabindex="-1">#</a></h2>
+<p>Tenía mis apuntes de ciberseguridad en una bóveda de Obsidian dentro de un pendrive. Lo llevaba al instituto y a casa, y en casa mantenía una segunda copia a mano: borraba la carpeta vieja, pegaba la del pendrive encima. Cada vez.</p>
+<p>Tres problemas:</p>
+<ol>
+<li><strong>Si pierdo el pendrive, pierdo meses de trabajo.</strong> Sin copia real ni historial.</li>
+<li><strong>No podía consultar mis notas sin llevarlo encima.</strong></li>
+<li><strong>Copiar carpetas a mano acaba mal.</strong> Un día borras la buena.</li>
+</ol>
+<p>Las alternativas no encajaban. Notion se queda corto en gratis. Obsidian Publish cuesta unos 8 €/mes. Y casi todas las guías llevan a GitHub Pages, que para esto <strong>no sirve</strong>: el sitio acaba siendo público, y mis notas tienen material de laboratorios que no debe estar al alcance de cualquiera.</p>
+<p>Resultado: <strong>notas en un repositorio privado, publicadas como web, con un login delante. 0 €.</strong></p>
+<p>Lo publico porque la información está dispersa, desactualizada (casi todo es de Quartz v4 y ya va por la 5) y porque el problema lo tiene mucha gente.</p>
+<hr/>
+<h2 id="el-problema-en-una-frase">El problema, en una frase<a aria-hidden="true" class="anchor" href="#el-problema-en-una-frase" tabindex="-1">#</a></h2>
+<p><strong>Quiero leer mis notas desde cualquier sitio sin llevar el pendrive, sin pagar, y que no las vea nadie más.</strong></p>
+<p>Suena sencillo. No lo es, y conviene entender por qué antes de montar nada.</p>
+<h3 id="las-soluciones-que-existen-y-por-que-fallan">Las soluciones que existen, y por qué fallan<a aria-hidden="true" class="anchor" href="#las-soluciones-que-existen-y-por-que-fallan" tabindex="-1">#</a></h3>
+<p>Esto es lo que encontré al buscar, probado o descartado con un motivo concreto:</p>
+<div aria-label="Tabla 1" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Solución</th>
+<th>Coste</th>
+<th>¿Privada?</th>
+<th>Por qué no</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Obsidian Publish</strong></td>
+<td>~8 €/mes</td>
+<td>Sí</td>
+<td>Funciona perfecto. Simplemente, de pago.</td>
+</tr>
+<tr>
+<td><strong>Notion</strong></td>
+<td>Gratis limitado</td>
+<td>Sí</td>
+<td>El plan gratuito topa; y migrar la bóveda entera a su formato es irreversible.</td>
+</tr>
+<tr>
+<td><strong>GitHub Pages</strong></td>
+<td>Gratis</td>
+<td><strong>No</strong></td>
+<td>Con plan gratuito solo publica repos públicos. Y aun pagando Pro para publicar desde uno privado, <strong>el sitio sigue siendo público</strong>.</td>
+</tr>
+<tr>
+<td><strong>Contraseña con JavaScript</strong></td>
+<td>Gratis</td>
+<td><strong>No</strong></td>
+<td>Falso. El contenido ya viajó al navegador: <code>curl</code> lo descarga entero.</td>
+</tr>
+<tr>
+<td><strong>Cifrado en el cliente</strong></td>
+<td>Gratis</td>
+<td>A medias</td>
+<td>Es real, pero permite fuerza bruta offline sin límite, deja las imágenes sin cifrar y te quedas sin buscador.</td>
+</tr>
+<tr>
+<td><strong>Plugins de publicación en un clic</strong></td>
+<td>Gratis</td>
+<td><strong>No</strong></td>
+<td>Cómodos, pero publican webs públicas.</td>
+</tr>
+<tr>
+<td><strong>Self-hosted</strong> (Trilium, SiYuan…)</td>
+<td>Gratis</td>
+<td>Sí</td>
+<td>Tienes que mantener tú un servidor encendido. Cambias dinero por tiempo.</td>
+</tr>
+<tr>
+<td><strong>Quartz + Cloudflare Access</strong></td>
+<td><strong>0 €</strong></td>
+<td><strong>Sí</strong></td>
+<td>Es esta guía.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="que-hay-publicado-sobre-esto">Qué hay publicado sobre esto<a aria-hidden="true" class="anchor" href="#que-hay-publicado-sobre-esto" tabindex="-1">#</a></h3>
+<p>Hay buen material sobre publicar una bóveda de Obsidian con Quartz: recetas con Cloudflare Pages, guías para no técnicos, montajes con submódulos para gestionar varios sitios, flujos de "segundo cerebro público" con publicación selectiva por etiquetas.</p>
+<p>Pero casi todo comparte una premisa: <strong>el jardín digital es público</strong>. Se publica lo que se quiere enseñar y el resto se queda fuera.</p>
+<p>El caso contrario —<strong>toda la bóveda publicada pero accesible solo para ti</strong>— está mucho menos documentado. Y es un caso legítimo y común: apuntes de estudio, notas de trabajo, documentación personal, material de laboratorios. Cosas que quieres consultar desde cualquier sitio y que no quieres enseñar a nadie.</p>
+<p>Esta guía cubre ese hueco, y además lo hace con <strong>Quartz 5</strong>, cuando casi todo lo publicado es de la v4 y los comandos ya no coinciden.</p>
+<hr/>
+<h2 id="que-consigues">Qué consigues<a aria-hidden="true" class="anchor" href="#que-consigues" tabindex="-1">#</a></h2>
+<div class="code"><div class="code-bar"><span class="code-lang">texto</span><button class="copy" type="button">Copiar</button></div><pre tabindex="0"><code>Escribes en Obsidian
+        ↓  automático, cada 10 minutos
+Repositorio privado en GitHub
+        ↓  automático, al detectar el cambio
+Cloudflare construye la web
+        ↓
+tusitio.pages.dev  ←  solo entra tu correo
+</code></pre></div>
+<ul>
+<li>Notas accesibles <strong>desde cualquier navegador</strong>, sin llevar nada encima.</li>
+<li><strong>Buscador, grafo, modo oscuro</strong> y <code>[[wikilinks]]</code> como enlaces reales.</li>
+<li><strong>Privada de verdad</strong>: quien no seas tú no recibe ni un byte del contenido.</li>
+<li><strong>Versionada</strong>: puedes recuperar cualquier versión anterior de cualquier nota.</li>
+<li><strong>0 €</strong>, sin tarjeta.</li>
+</ul>
+<p>Al final de esta guía hay una captura del resultado.</p>
+<hr/>
+<h2 class="part" id="parte-a-receta-rapida">PARTE A — RECETA RÁPIDA<a aria-hidden="true" class="anchor" href="#parte-a-receta-rapida" tabindex="-1">#</a></h2>
+<p><strong>Si ya entiendes lo que estás haciendo y solo quieres ejecutarlo.</strong> Rellena tres líneas y el resto es copiar y pegar en orden.</p>
+<p>La explicación de cada paso, y qué hacer cuando algo falle, está en la Parte B.</p>
+<blockquote class="note">
+<p><strong>Todo en la misma ventana de PowerShell.</strong> Los bloques usan variables: si cierras la ventana, vuelve a ejecutar el Bloque 0. Y donde el texto diga <strong>MANUAL</strong>, es un paso que haces tú en el navegador.</p>
+</blockquote>
+<hr/>
+<h3 id="bloque-0-tus-datos">Bloque 0 — Tus datos<a aria-hidden="true" class="anchor" href="#bloque-0-tus-datos" tabindex="-1">#</a></h3>
+<p>Rellena estas cuatro líneas y pega el bloque entero:</p>
+<div class="code"><div class="code-bar"><span class="code-lang">powershell</span><button class="copy" type="button">Copiar</button></div><pre tabindex="0"><code class="language-powershell">$REPO_DIR = "E:\MiBoveda"          # carpeta de la boveda = raiz del repo (la que contiene .obsidian)
+$NOTAS    = "Notas"                # subcarpeta con tus notas dentro de la boveda
+$GH_USER  = "tu-usuario-github"
+$GH_REPO  = "obsidian-vault"
+$QUARTZ   = "$env:USERPROFILE\quartz"
+$RUTA_NOTAS = Join-Path $REPO_DIR $NOTAS
+$utf8 = New-Object System.Text.UTF8Encoding($false)
+Write-Host "Notas en: $RUTA_NOTAS"
+</code></pre></div>
+<p>Comprueba que la ruta que imprime es correcta antes de seguir.</p>
+<aside class="callout" role="note"><p class="callout-title">Tus notas tienen que estar en una subcarpeta</p>
+
+<p>Si las tienes sueltas en la raíz de la bóveda, <strong>muévelas antes a una subcarpeta</strong> (<code>Notas</code>, o como quieras).</p>
+<p>El motivo: más adelante Quartz leerá el contenido con <code>-d "../Notas"</code>. Si las notas estuvieran en la raíz, habría que apuntar a <code>..</code>, y entonces Quartz se tragaría también la carpeta <code>site/</code> y acabarías publicando la documentación interna de Quartz mezclada con tus notas.</p>
+<p>Muévelas con el Explorador antes de empezar, o con Git después (<code>git mv</code>), pero resuélvelo ahora.</p>
+</aside>
+<hr/>
+<h3 id="bloque-1-instalar-git-y-node">Bloque 1 — Instalar Git y Node<a aria-hidden="true" class="anchor" href="#bloque-1-instalar-git-y-node" tabindex="-1">#</a></h3>
+<div class="code"><div class="code-bar"><span class="code-lang">powershell</span><button class="copy" type="button">Copiar</button></div><pre tabindex="0"><code class="language-powershell">winget install --id Git.Git -e --accept-package-agreements --accept-source-agreements
+winget install --id OpenJS.NodeJS.LTS --accept-package-agreements --accept-source-agreements
+</code></pre></div>
+<p>Y, por separado, la directiva de ejecución de scripts. <strong>Te pedirá confirmación: responde <code>S</code>.</strong> Va aparte a propósito, porque estás cambiando una configuración de seguridad de tu usuario y conviene que lo hagas conscientemente:</p>
+<div class="code"><div class="code-bar"><span class="code-lang">powershell</span><button class="copy" type="button">Copiar</button></div><pre tabindex="0"><code class="language-powershell">Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
+</code></pre></div>
+<p>Hace falta porque en PowerShell <code>npm</code> es un script <code>.ps1</code> y Windows viene con la directiva en <code>Restricted</code>. <code>RemoteSigned</code> permite scripts locales y exige firma a los descargados de internet.</p>
+<p><strong>Cierra PowerShell, abre una ventana nueva, repite el Bloque 0</strong> y comprueba:</p>
+<div class="code"><div class="code-bar"><span class="code-lang">powershell</span><button class="copy" type="button">Copiar</button></div><pre tabindex="0"><code class="language-powershell">git --version ; node -v ; npm -v
+</code></pre></div>
+<p>Node debe ser v22.22 o superior.</p>
+<hr/>
+<h3 id="bloque-2-identidad-de-git">Bloque 2 — Identidad de Git<a aria-hidden="true" class="anchor" href="#bloque-2-identidad-de-git" tabindex="-1">#</a></h3>
+<div class="code"><div class="code-bar"><span class="code-lang">powershell</span><button class="copy" type="button">Copiar</button></div><pre tabindex="0"><code class="language-powershell">git config --global user.name "$GH_USER"
+git config --global user.email "TU_CORREO"
+</code></pre></div>
+<hr/>
+<h3 id="bloque-3-manual-crear-el-repositorio">Bloque 3 — MANUAL: crear el repositorio<a aria-hidden="true" class="anchor" href="#bloque-3-manual-crear-el-repositorio" tabindex="-1">#</a></h3>
+<p>En GitHub: <code>+</code> → <strong>New repository</strong></p>
+<ul>
+<li><strong>Name:</strong> el valor de <code>$GH_REPO</code></li>
+<li><strong>Private</strong> ← marcado</li>
+<li><strong>README / .gitignore / License:</strong> nada de nada</li>
+</ul>
+<p>Tiene que quedar <strong>completamente vacío</strong>.</p>
+<hr/>
+<h3 id="bloque-4-convertir-la-boveda-en-repositorio-y-subirla">Bloque 4 — Convertir la bóveda en repositorio y subirla<a aria-hidden="true" class="anchor" href="#bloque-4-convertir-la-boveda-en-repositorio-y-subirla" tabindex="-1">#</a></h3>
+<div class="code"><div class="code-bar"><span class="code-lang">powershell</span><button class="copy" type="button">Copiar</button></div><pre tabindex="0"><code class="language-powershell">cd $REPO_DIR
+git init -b main
+git config core.autocrlf false
+git config core.fileMode false
+
+@'
+# Obsidian
+**/.obsidian/workspace.json
+**/.obsidian/workspace-mobile.json
+**/.obsidian/cache
+**/.trash/
+Thumbs.db
+desktop.ini
+
+# Quartz
+site/node_modules/
+site/public/
+site/.quartz-cache/
+'@ | Set-Content -Encoding utf8 .gitignore
+
+git add .
+git commit -m "Primer commit de la boveda"
+git remote add origin "https://github.com/$GH_USER/$GH_REPO.git"
+git push -u origin main
+</code></pre></div>
+<p>En el <code>push</code> se abre el navegador para iniciar sesión en GitHub. Autorizas y queda guardado.</p>
+<p><strong>Si sale <code>dubious ownership</code></strong> (típico en discos externos), ejecuta esto y repite el bloque desde <code>git add .</code>:</p>
+<div class="code"><div class="code-bar"><span class="code-lang">powershell</span><button class="copy" type="button">Copiar</button></div><pre tabindex="0"><code class="language-powershell">git config --global --add safe.directory ($REPO_DIR -replace '\\','/')
+</code></pre></div>
+<hr/>
+<h3 id="bloque-5-el-plugin-de-obsidian-la-automatizacion">Bloque 5 — El plugin de Obsidian (la automatización)<a aria-hidden="true" class="anchor" href="#bloque-5-el-plugin-de-obsidian-la-automatizacion" tabindex="-1">#</a></h3>
+<p>Esta es la pieza que hace que todo lo demás se mueva solo. Sin ella tendrías que ir a la terminal cada vez.</p>
+<p>En Obsidian: <strong>Configuración → Complementos de la comunidad</strong> → quitar <strong>Modo restringido</strong> → <strong>Explorar</strong> → buscar <strong>Git</strong>, el de <strong>Vinzent03</strong>. Instalar y activar.</p>
+<blockquote class="note">
+<p>Hay varias imitaciones con nombres parecidos (<em>Git Sync</em>, <em>Easy Git</em>, <em>GitHub Sync</em>…). El bueno es el de <strong>Vinzent03</strong>, el de cientos de miles de descargas.</p>
+</blockquote>
+<p>Luego, en <strong>Configuración → Git</strong>, dos secciones.</p>
+<p><strong><code>Automatic</code></strong> — pon el intervalo en <code>10</code> y activa la espera a que dejes de escribir:</p>
+<figure><button aria-label="Ampliar imagen: Sección Automatic de los ajustes del plugin Git" class="zoom" type="button"><img alt="Sección Automatic de los ajustes del plugin Git" decoding="async" height="660" loading="lazy" src="plugin-automatic.png" width="670"/></button><figcaption>Sección Automatic de los ajustes del plugin Git</figcaption></figure>
+<div aria-label="Tabla 2" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Ajuste</th>
+<th>Valor</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Auto commit-and-sync interval (minutes)</td>
+<td><code>10</code></td>
+</tr>
+<tr>
+<td>Auto commit-and-sync after stopping file edits</td>
+<td>activado</td>
+</tr>
+<tr>
+<td>Auto push interval</td>
+<td><code>0</code></td>
+</tr>
+<tr>
+<td>Auto pull interval</td>
+<td><code>0</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong><code>Sync</code></strong> — lo único que hay que cambiar respecto a la imagen es <strong>activar <code>Pull on startup</code></strong>, que viene apagado:</p>
+<figure><button aria-label="Ampliar imagen: Sección Sync de los ajustes del plugin Git" class="zoom" type="button"><img alt="Sección Sync de los ajustes del plugin Git" decoding="async" height="650" loading="lazy" src="plugin-sync.png" width="670"/></button><figcaption>Sección Sync de los ajustes del plugin Git</figcaption></figure>
+<div aria-label="Tabla 3" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Ajuste</th>
+<th>Valor</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pull on startup</td>
+<td><strong>activado</strong></td>
+</tr>
+<tr>
+<td>Push on commit-and-sync</td>
+<td>activado</td>
+</tr>
+<tr>
+<td>Pull on commit-and-sync</td>
+<td>activado</td>
+</tr>
+<tr>
+<td>Squash commits before push</td>
+<td>desactivado</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Pruébalo</strong>: escribe algo en una nota y pulsa <code>Ctrl+P</code> → <code>Git: Commit and sync</code>. Mira en GitHub que aparece el cambio.</p>
+<aside class="callout" role="note"><p class="callout-title">Si el plugin dice que no hay repositorio</p>
+
+<p>Busca el repositorio <strong>en la raíz de la bóveda que tengas abierta</strong>. Si tu <code>.git</code> está una carpeta por encima, no lo encuentra.</p>
+<p>Pasa cuando tienes bóvedas anidadas: varias carpetas <code>.obsidian</code> a distintos niveles, habitual si alguna vez abriste distintas carpetas como bóveda. Solución: abre como bóveda la carpeta que contiene el <code>.git</code>, o reorganiza para que coincidan. Hazlo ahora, que el repositorio acaba de nacer; Git detecta los movimientos como renombrados y no pierdes historial. Cierra Obsidian antes de mover nada.</p>
+<p>Si en vez de eso se queja de la propiedad del directorio, es el mismo <code>safe.directory</code> del Bloque 4, visto desde Obsidian.</p>
+</aside>
+<hr/>
+<h3 id="bloque-6-limpiar-las-notas-antes-de-construir">Bloque 6 — Limpiar las notas antes de construir<a aria-hidden="true" class="anchor" href="#bloque-6-limpiar-las-notas-antes-de-construir" tabindex="-1">#</a></h3>
+<p>Esto previene el error que te va a parar el primer build. Hazlo <strong>después</strong> del push, para que sea reversible con <code>git checkout</code>.</p>
+<p><strong>Primero mira qué va a tocar, sin modificar nada:</strong></p>
+<div class="code"><div class="code-bar"><span class="code-lang">powershell</span><button class="copy" type="button">Copiar</button></div><pre tabindex="0"><code class="language-powershell">Get-ChildItem -Path $RUTA_NOTAS -Recurse -Filter *.md | ForEach-Object {
+    $t = [System.IO.File]::ReadAllText($_.FullName)
+    if ($t -match '^\s*---[ \t]*\r?\n') {
+        $resto = $t -replace '^\s*---[ \t]*\r?\n', ''
+        $cierra = (($resto -split "\r?\n") | Select-Object -First 30) -contains '---'
+        if ($cierra) { Write-Host "OMITIR (frontmatter valido): $($_.Name)" -ForegroundColor Green }
+        else         { Write-Host "ARREGLAR: $($_.Name)" -ForegroundColor Yellow }
+    }
+}
+</code></pre></div>
+<p>Revisa la lista. Las marcadas como <code>OMITIR</code> tienen frontmatter de verdad y no se van a tocar.</p>
+<p><strong>Y ahora el arreglo:</strong></p>
+<div class="code"><div class="code-bar"><span class="code-lang">powershell</span><button class="copy" type="button">Copiar</button></div><pre tabindex="0"><code class="language-powershell">Get-ChildItem -Path $RUTA_NOTAS -Recurse -Filter *.md | ForEach-Object {
+    $texto = [System.IO.File]::ReadAllText($_.FullName)
+    if ($texto -match '^\s*---[ \t]*\r?\n') {
+        $resto = $texto -replace '^\s*---[ \t]*\r?\n', ''
+        $cierra = (($resto -split "\r?\n") | Select-Object -First 30) -contains '---'
+        if (-not $cierra) {
+            [System.IO.File]::WriteAllText($_.FullName, $resto, $utf8)
+            Write-Host "Arreglado: $($_.Name)"
+        }
+    }
+}
+</code></pre></div>
+<aside class="callout" role="note"><p class="callout-title">Por qué esta comprobación y no un reemplazo a secas</p>
+
+<p>Un <code>-replace</code> que quite el primer <code>---</code> sin más <strong>destroza las notas que sí tienen frontmatter legítimo</strong>: le arranca la línea de apertura y deja el <code>---</code> de cierre suelto, con lo que pasas de tener metadatos válidos a tener un fichero roto. Y lo hace en silencio, en todas a la vez.</p>
+<p>Por eso el script busca si hay un <code>---</code> de cierre en las 30 líneas siguientes: si lo hay, es frontmatter de verdad y lo deja en paz. Solo toca los <code>---</code> huérfanos, que son los que rompen el build.</p>
+</aside>
+<p>Y la portada, que si falta la web dará 404:</p>
+<div class="code"><div class="code-bar"><span class="code-lang">powershell</span><button class="copy" type="button">Copiar</button></div><pre tabindex="0"><code class="language-powershell">$portada = "---`ntitle: Mis notas`n---`n`nDescripcion corta de la boveda.`n`nUsa el explorador de la izquierda o el buscador con Ctrl+K.`n"
+[System.IO.File]::WriteAllText((Join-Path $RUTA_NOTAS "index.md"), $portada, $utf8)
+
+cd $REPO_DIR
+git add -A
+git commit -m "Limpieza de frontmatter y portada"
+git push
+</code></pre></div>
+<hr/>
+<h3 id="bloque-7-quartz-en-local">Bloque 7 — Quartz en local<a aria-hidden="true" class="anchor" href="#bloque-7-quartz-en-local" tabindex="-1">#</a></h3>
+<p>Si la bóveda está en un pendrive o disco externo, fíjate en que Quartz se instala en <code>$env:USERPROFILE</code>, <strong>en el disco interno</strong>. Es a propósito.</p>
+<div class="code"><div class="code-bar"><span class="code-lang">powershell</span><button class="copy" type="button">Copiar</button></div><pre tabindex="0"><code class="language-powershell">cd $env:USERPROFILE
+git clone https://github.com/jackyzha0/quartz.git quartz
+cd $QUARTZ
+npm i
+npm install-scripts approve esbuild
+npm install-scripts approve @parcel/watcher
+npm i
+npx quartz create -t obsidian -X copy -s "$RUTA_NOTAS" -b localhost:8080
+npx quartz build --serve
+</code></pre></div>
+<blockquote class="note">
+<p>Los dos <code>npm install-scripts approve</code> son de npm 11 en adelante. Si tu npm es más antiguo dirá que el comando no existe: ignóralo y sigue, en esas versiones los scripts de instalación se ejecutan solos.</p>
+</blockquote>
+<p>Abre <strong>http://localhost:8080</strong>. Si no carga, prueba <code>http://127.0.0.1:8080</code>.</p>
+<p>Esto es lo que debes ver: tu bóveda entera, con el explorador de carpetas, el buscador y la vista de grafo.</p>
+<figure><button aria-label="Ampliar imagen: Quartz sirviendo la bóveda en local" class="zoom" type="button"><img alt="Quartz sirviendo la bóveda en local" decoding="async" height="760" loading="lazy" src="quartz-local.png" width="1550"/></button><figcaption>Quartz sirviendo la bóveda en local</figcaption></figure>
+<p>Si el build falla nombrando una nota, ve a la Parte B, sección <em>Los dos problemas</em>.</p>
+<p>Déjalo corriendo mientras miras la web. Para pararlo, <code>Ctrl+C</code>.</p>
+<hr/>
+<h3 id="bloque-8-llevar-quartz-al-repositorio">Bloque 8 — Llevar Quartz al repositorio<a aria-hidden="true" class="anchor" href="#bloque-8-llevar-quartz-al-repositorio" tabindex="-1">#</a></h3>
+<div class="code"><div class="code-bar"><span class="code-lang">powershell</span><button class="copy" type="button">Copiar</button></div><pre tabindex="0"><code class="language-powershell">robocopy "$QUARTZ" "$REPO_DIR\site" /E /XD node_modules public content .git
+cd $REPO_DIR
+Test-Path ".\site\node_modules"
+(git add -An | Measure-Object -Line).Lines
+</code></pre></div>
+<p>El primero tiene que decir <strong>False</strong>. El segundo, unos cientos. Si sale decenas de miles, se ha colado <code>node_modules</code>: no subas.</p>
+<div class="code"><div class="code-bar"><span class="code-lang">powershell</span><button class="copy" type="button">Copiar</button></div><pre tabindex="0"><code class="language-powershell">git add -A
+git commit -m "Anadir Quartz"
+git push
+</code></pre></div>
+<hr/>
+<h3 id="bloque-9-cloudflare">Bloque 9 — Cloudflare<a aria-hidden="true" class="anchor" href="#bloque-9-cloudflare" tabindex="-1">#</a></h3>
+<p>Esta parte es de navegador y de asistente. Dos pasos tuyos y el resto se puede automatizar.</p>
+<p><strong>9.1 MANUAL — Cuenta y conector</strong></p>
+<ol>
+<li>Crea la cuenta en <code>dash.cloudflare.com/sign-up</code> y verifica el correo.</li>
+<li>En Claude: <strong>Configuración → Conectores</strong> → busca <strong>Cloudflare</strong> → <strong>Conectar</strong> → autoriza.</li>
+</ol>
+<p><strong>9.2 MANUAL — Autorizar GitHub en Cloudflare</strong></p>
+<p><strong>Workers &amp; Pages</strong> → <strong>Create application</strong> → pestaña <strong>Pages</strong> → <strong>Connect to Git</strong>.</p>
+<aside class="callout" role="note"><p class="callout-title">El atasco donde cae todo el mundo</p>
+
+<p>El panel te empuja al asistente de <strong>Workers</strong>. Es exactamente esta pantalla:</p>
+<figure><button aria-label="Ampliar imagen: Asistente de Workers, que no sirve para este montaje" class="zoom" type="button"><img alt="Asistente de Workers, que no sirve para este montaje" decoding="async" height="650" loading="lazy" src="atasco-workers.png" width="590"/></button><figcaption>Asistente de Workers, que no sirve para este montaje</figcaption></figure>
+<p>Lo reconoces por tres cosas: dice <em>"Configure your <strong>Worker</strong> project"</em>, propone <code>npx wrangler deploy</code> y <code>npx wrangler preview</code>, y <strong>no tiene los campos que necesitas</strong> (<em>Build output directory</em> y <em>Root directory</em>).</p>
+<p>Si acabas aquí, busca el enlace <strong>"Continue to Pages"</strong>. Si no lo ves, vuelve atrás y entra por la pestaña <strong>Pages</strong> antes de seleccionar el repositorio. No le des a Deploy.</p>
+</aside>
+<p>Al autorizar GitHub elige <strong>Only select repositories</strong> y marca solo el tuyo.</p>
+<p><strong>9.3 MANUAL — Activar Zero Trust</strong></p>
+<p>Menú lateral → <strong>Zero Trust</strong> → <strong>Get started</strong>. Te pedirá un <strong>team name</strong> (formará tu dominio de login, <code>elquesea.cloudflareaccess.com</code>; piénsalo, cambiarlo luego es engorroso) y después el plan:</p>
+<figure><button aria-label="Ampliar imagen: Selección de plan de Zero Trust, con la opción Free a la izquierda" class="zoom" type="button"><img alt="Selección de plan de Zero Trust, con la opción Free a la izquierda" decoding="async" height="775" loading="lazy" src="zerotrust-plan.png" width="700"/></button><figcaption>Selección de plan de Zero Trust, con la opción Free a la izquierda</figcaption></figure>
+<p><strong>Zero Trust Free</strong>, la columna de la izquierda: <code>$0 / seat / month</code>, 50 usuarios. Tú eres uno.</p>
+<p>Sabrás que ha funcionado cuando el panel te muestre esto:</p>
+<figure><button aria-label="Ampliar imagen: Detalles de la cuenta con el plan Zero Trust Free activo" class="zoom" type="button"><img alt="Detalles de la cuenta con el plan Zero Trust Free activo" decoding="async" height="220" loading="lazy" src="zerotrust-activo.png" width="490"/></button><figcaption>Detalles de la cuenta con el plan Zero Trust Free activo</figcaption></figure>
+<p><strong>9.4 — Pégale esto a Claude</strong></p>
+<p>No hace falta que rellenes nada a mano. Este bloque <strong>genera el prompt con tus datos y te lo deja en el portapapeles</strong>:</p>
+<div class="code"><div class="code-bar"><span class="code-lang">powershell</span><button class="copy" type="button">Copiar</button></div><pre tabindex="0"><code class="language-powershell">$PROYECTO  = "mis-notas"          # el nombre de tu web: quedara como mis-notas.pages.dev
+$MI_CORREO = "tu@correo.com"      # el correo que podra entrar
+
+@"
+Tengo el conector de Cloudflare conectado y ya he autorizado GitHub en
+Cloudflare y activado Zero Trust. Quiero publicar mi boveda de Obsidian
+como web privada. Mis datos:
+
+- Repositorio de GitHub: $GH_USER/$GH_REPO (privado, rama main)
+- Carpeta de notas dentro del repo: $NOTAS
+- Quartz esta en la subcarpeta: site
+- Nombre del proyecto: $PROYECTO
+- Mi correo de acceso: $MI_CORREO
+
+Hazlo en este orden exacto, y no despliegues hasta tener la proteccion puesta:
+
+1. Crea un proyecto de Cloudflare Pages conectado a ese repositorio, con:
+   - production_branch: main
+   - root_dir: site
+   - destination_dir: public
+   - build_command: npx quartz plugin install &amp;&amp; npx quartz build -d "../$NOTAS"
+
+2. ANTES de desplegar, crea en Access DOS aplicaciones self-hosted, cada una
+   con una politica allow que incluya solo mi correo:
+   - una para $PROYECTO.pages.dev
+   - otra para *.$PROYECTO.pages.dev
+   La segunda es imprescindible: cada despliegue genera una URL con un hash
+   por delante y esa es un subdominio distinto que la primera regla no cubre.
+
+3. Lanza el primer despliegue y dime cuando termine.
+
+4. Verifica desde fuera que la web redirige al login de Access y no devuelve
+   contenido. No te fies de que a mi me deje entrar: yo tengo sesion.
+"@ | Set-Clipboard
+
+Write-Host "Prompt copiado al portapapeles. Pegaselo a Claude con Ctrl+V." -ForegroundColor Green
+</code></pre></div>
+<p>Cambia las dos primeras líneas, ejecuta el bloque y pega en el chat. El resto de valores los coge de las variables del Bloque 0.</p>
+<details>
+<summary>Si prefieres copiarlo a mano, el prompt es este</summary>
+<p>Sustituye <code>TU_USUARIO</code>, <code>TU_REPO</code>, <code>NOMBRE_DE_LA_CARPETA</code>, <code>NOMBRE_DEL_PROYECTO</code> y <code>TU_CORREO</code>:</p>
+<div class="code"><div class="code-bar"><span class="code-lang">texto</span><button class="copy" type="button">Copiar</button></div><pre tabindex="0"><code>Tengo el conector de Cloudflare conectado y ya he autorizado GitHub en
+Cloudflare y activado Zero Trust. Quiero publicar mi boveda de Obsidian
+como web privada. Mis datos:
+
+- Repositorio de GitHub: TU_USUARIO/TU_REPO (privado, rama main)
+- Carpeta de notas dentro del repo: NOMBRE_DE_LA_CARPETA
+- Quartz esta en la subcarpeta: site
+- Nombre que quiero para el proyecto: NOMBRE_DEL_PROYECTO
+- Mi correo de acceso: TU_CORREO
+
+Hazlo en este orden exacto, y no despliegues hasta tener la proteccion puesta:
+
+1. Crea un proyecto de Cloudflare Pages conectado a ese repositorio, con:
+   - production_branch: main
+   - root_dir: site
+   - destination_dir: public
+   - build_command: npx quartz plugin install &amp;&amp; npx quartz build -d "../NOMBRE_DE_LA_CARPETA"
+
+2. ANTES de desplegar, crea en Access DOS aplicaciones self-hosted, cada una
+   con una politica allow que incluya solo mi correo:
+   - una para NOMBRE_DEL_PROYECTO.pages.dev
+   - otra para *.NOMBRE_DEL_PROYECTO.pages.dev
+   La segunda es imprescindible: cada despliegue genera una URL con un hash
+   por delante y esa es un subdominio distinto que la primera regla no cubre.
+
+3. Lanza el primer despliegue y dime cuando termine.
+
+4. Verifica desde fuera que la web redirige al login de Access y no devuelve
+   contenido. No te fies de que a mi me deje entrar: yo tengo sesion.
+</code></pre></div>
+</details>
+<p><strong>9.5 — Ajustar el baseUrl</strong></p>
+<p>Cuando sepas tu URL definitiva, cambia en <code>site/quartz.config.yaml</code> el <code>baseUrl</code> de <code>localhost:8080</code> por tu dominio, y haz push. Solo afecta al RSS y al mapa del sitio, pero es un cabo suelto.</p>
+<hr/>
+<h3 id="bloque-10-comprobar-que-esta-protegida">Bloque 10 — Comprobar que está protegida<a aria-hidden="true" class="anchor" href="#bloque-10-comprobar-que-esta-protegida" tabindex="-1">#</a></h3>
+<p><strong>Que a ti te deje entrar no demuestra nada</strong>: tú tienes sesión.</p>
+<div class="code"><div class="code-bar"><span class="code-lang">powershell</span><button class="copy" type="button">Copiar</button></div><pre tabindex="0"><code class="language-powershell">curl.exe -s -i https://TUPROYECTO.pages.dev | Select-String -Pattern "location"
+</code></pre></div>
+<p>Debe devolver una redirección a <code>...cloudflareaccess.com/cdn-cgi/access/login/...</code> y <strong>ningún contenido</strong>. Repítelo contra una URL de despliegue con hash.</p>
+<p>Y ábrela en una ventana de incógnito: debe salir el muro de Cloudflare.</p>
+<hr/>
+<h2 class="part" id="parte-b-la-guia-explicada">PARTE B — LA GUÍA EXPLICADA<a aria-hidden="true" class="anchor" href="#parte-b-la-guia-explicada" tabindex="-1">#</a></h2>
+<p>Qué hace cada cosa y qué hacer cuando falle.</p>
+<h2 id="las-piezas">Las piezas<a aria-hidden="true" class="anchor" href="#las-piezas" tabindex="-1">#</a></h2>
+<p><strong>Obsidian.</strong> Notas en ficheros de texto plano (<code>.md</code>) dentro de una carpeta, la <em>bóveda</em>. No es una nube ni una base de datos, y por eso otras herramientas pueden leerlas.</p>
+<p><strong>Git.</strong> Control de versiones: convierte una carpeta en repositorio y guarda una foto completa (<em>commit</em>) cuando se lo pides. <strong>GitHub</strong>: una copia en internet; privado significa que solo lo ves tú.</p>
+<div aria-label="Tabla 4" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Operación</th>
+<th>Qué hace</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>commit</code></td>
+<td>guarda una foto del estado actual, <strong>en tu disco</strong></td>
+</tr>
+<tr>
+<td><code>push</code></td>
+<td>manda a GitHub lo que tú tienes y él no</td>
+</tr>
+<tr>
+<td><code>pull</code></td>
+<td>trae de GitHub lo que él tiene y tú no</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Quartz 5.</strong> Generador de sitios estáticos para bóvedas de Obsidian. Las guías de internet suelen ser de la v4 y los comandos cambiaron.</p>
+<p><strong>Cloudflare Pages.</strong> Aloja webs estáticas gratis y <strong>despliega desde repositorios privados sin coste</strong>. GitHub Pages no.</p>
+<p><strong>Cloudflare Access.</strong> Control de acceso <em>delante</em> de la web: pregunta quién eres <strong>antes</strong> de enviarte nada.</p>
+<aside class="callout" role="note"><p class="callout-title">Por qué no vale una contraseña en JavaScript</p>
+
+<p>En una web estática, cuando el script se ejecuta el servidor <strong>ya te mandó la página entera</strong>: el JavaScript solo la oculta en pantalla. Un <code>curl</code> la descarga completa sin ejecutar nada.</p>
+<p>Eso es <strong>autenticación en cliente</strong> y nunca funciona: el control se evalúa en la máquina del que ataca. Access decide en el servidor, antes de enviar.</p>
+</aside>
+<h2 id="limites-del-plan-gratuito">Límites del plan gratuito<a aria-hidden="true" class="anchor" href="#limites-del-plan-gratuito" tabindex="-1">#</a></h2>
+<div aria-label="Tabla 5" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Límite</th>
+<th>Free</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ficheros por sitio</td>
+<td>20.000</td>
+</tr>
+<tr>
+<td>Tamaño máximo por fichero</td>
+<td>25 MiB</td>
+</tr>
+<tr>
+<td>Builds al mes</td>
+<td>500</td>
+</tr>
+<tr>
+<td>Builds simultáneos</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Tiempo máximo de build</td>
+<td>20 minutos</td>
+</tr>
+</tbody>
+</table></div>
+<p>Referencia real: <strong>150 notas generaron 617 ficheros</strong>, unos cuatro por nota. Con 20.000 de techo caben del orden de 5.000 notas. Y 500 builds al mes son unos 16 diarios: si sincronizas cada 10 minutos y escribes mucho, podrías acercarte; sube el intervalo del plugin si pasa.</p>
+<h2 id="el-plugin-de-obsidian">El plugin de Obsidian<a aria-hidden="true" class="anchor" href="#el-plugin-de-obsidian" tabindex="-1">#</a></h2>
+<p><strong>Configuración → Complementos de la comunidad</strong> → quitar <strong>Modo restringido</strong> → <strong>Explorar</strong> → <strong>Git</strong>, el de <strong>Vinzent03</strong> (hay imitaciones con nombres parecidos).</p>
+<p><strong>Sección <code>Automatic</code>:</strong></p>
+<div aria-label="Tabla 6" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Ajuste</th>
+<th>Valor</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Auto commit-and-sync interval (minutes)</td>
+<td><code>10</code></td>
+</tr>
+<tr>
+<td>Auto commit-and-sync after stopping file edits</td>
+<td>activado</td>
+</tr>
+<tr>
+<td>Auto push interval</td>
+<td><code>0</code></td>
+</tr>
+<tr>
+<td>Auto pull interval</td>
+<td><code>0</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Sección <code>Sync</code>:</strong></p>
+<div aria-label="Tabla 7" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Ajuste</th>
+<th>Valor</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pull on startup</td>
+<td><strong>activado</strong></td>
+</tr>
+<tr>
+<td>Push on commit-and-sync</td>
+<td>activado</td>
+</tr>
+<tr>
+<td>Pull on commit-and-sync</td>
+<td>activado</td>
+</tr>
+<tr>
+<td>Squash commits before push</td>
+<td>desactivado</td>
+</tr>
+</tbody>
+</table></div>
+<aside class="callout" role="note"><p class="callout-title">Requisito que rompe el montaje si lo ignoras</p>
+
+<p><strong>El plugin busca el repositorio en la raíz de la bóveda abierta.</strong> Si tu <code>.git</code> está una carpeta por encima, dirá que no hay repositorio.</p>
+<p>Si tienes <strong>bóvedas anidadas</strong> —varias carpetas <code>.obsidian</code> a distintos niveles, habitual si alguna vez abriste distintas carpetas como bóveda— reorganízalo cuando el repositorio acaba de nacer: una sola bóveda, y su raíz es la raíz del repositorio. Git detecta los movimientos como renombrados y conserva el historial. Cierra Obsidian antes.</p>
+</aside>
+<h2 id="los-dos-problemas-que-vas-a-tener">Los dos problemas que vas a tener<a aria-hidden="true" class="anchor" href="#los-dos-problemas-que-vas-a-tener" tabindex="-1">#</a></h2>
+<h3 id="1-notas-que-empiezan-por">1. Notas que empiezan por <code>---</code><a aria-hidden="true" class="anchor" href="#1-notas-que-empiezan-por" tabindex="-1">#</a></h3>
+<div class="code"><div class="code-bar"><span class="code-lang">texto</span><button class="copy" type="button">Copiar</button></div><pre tabindex="0"><code>Failed to process markdown `.../Abusos.md`:
+Invalid frontmatter: end of the stream or a document separator is expected
+</code></pre></div>
+<p>El <em>frontmatter</em> es un bloque de metadatos al principio de la nota, delimitado por <code>---</code> y escrito en YAML:</p>
+<div class="code"><div class="code-bar"><span class="code-lang">markdown</span><button class="copy" type="button">Copiar</button></div><pre tabindex="0"><code class="language-markdown">---
+title: Mi nota
+tags: [uno, dos]
+---
+
+Texto de la nota
+</code></pre></div>
+<p>Quartz busca el primer contenido no vacío: si es <code>---</code>, asume que lo que sigue es YAML. Si usas <code>---</code> como línea separadora al principio, intenta leer tu texto como metadatos y revienta, normalmente en el primer <code>:</code>.</p>
+<p>Para ver cuáles son, antes de arreglar:</p>
+<div class="code"><div class="code-bar"><span class="code-lang">powershell</span><button class="copy" type="button">Copiar</button></div><pre tabindex="0"><code class="language-powershell">Get-ChildItem -Path $RUTA_NOTAS -Recurse -Filter *.md | Where-Object {
+    $primera = (Get-Content $_.FullName -TotalCount 20 | Where-Object { $_.Trim() -ne '' } | Select-Object -First 1)
+    $primera -match '^---\s*$'
+} | Select-Object -ExpandProperty FullName
+</code></pre></div>
+<p>Busca el primer contenido <strong>no vacío</strong>, no la primera línea: lo normal es que el fichero empiece con una línea en blanco y el <code>---</code> esté en la segunda. Filtrando solo la primera línea no encontrarás nada y creerás que el problema es otro.</p>
+<p>El arreglo (Bloque 6) tiene tres detalles que importan:</p>
+<ul>
+<li>El <code>^</code> ancla <strong>al principio del fichero</strong>: los <code>---</code> de en medio no se tocan.</li>
+<li>Escribe en <strong>UTF-8 sin BOM</strong>. <code>Set-Content -Encoding utf8</code> en PowerShell 5.1 añade una marca BOM, el <code>---</code> deja de estar en la primera posición y tendrías el mismo error por otro motivo. Con acentos y eñes, esto no es opcional.</li>
+<li>Se aplica a <strong>los originales</strong>, no solo a la copia de <code>content\</code>: si no, reaparece al desplegar.</li>
+</ul>
+<h3 id="2-la-portada-da-404">2. La portada da 404<a aria-hidden="true" class="anchor" href="#2-la-portada-da-404" tabindex="-1">#</a></h3>
+<p>Quartz busca <code>index.md</code> en la raíz del contenido, como un servidor busca <code>index.html</code>. Sin él, la URL principal devuelve esto:</p>
+<figure><button aria-label="Ampliar imagen: Error 404 generado por Quartz al faltar la portada" class="zoom" type="button"><img alt="Error 404 generado por Quartz al faltar la portada" decoding="async" height="270" loading="lazy" src="quartz-404.png" width="690"/></button><figcaption>Error 404 generado por Quartz al faltar la portada</figcaption></figure>
+<p>Fíjate en el pie: lo genera <strong>Quartz</strong>, no el navegador. Eso significa que el servidor funciona y que tus notas están ahí; lo único que falta es la página de inicio. Pruébalo entrando directamente a la URL de cualquier nota.</p>
+<p>Fíjate en que el <code>index.md</code> del Bloque 6 <strong>sí</strong> lleva frontmatter válido: <code>---</code>, una clave YAML real y <code>---</code> de cierre. Justo lo que Quartz esperaba en las notas del problema anterior.</p>
+<h2 id="decisiones-de-diseno-y-por-que">Decisiones de diseño, y por qué<a aria-hidden="true" class="anchor" href="#decisiones-de-diseno-y-por-que" tabindex="-1">#</a></h2>
+<p><strong>Quartz dentro del propio repositorio, en <code>site/</code>.</strong> La alternativa más extendida es un submódulo de Git, pero Cloudflare Pages tiene problemas conocidos con submódulos privados. Un repositorio único es más simple y fiable.</p>
+<p><strong><code>-d "../Notas"</code> en vez de copiar las notas a <code>content/</code>.</strong> Así Quartz lee tus notas reales subiendo un nivel desde <code>site/</code>, y no duplicas 150 ficheros dentro del repositorio.</p>
+<p><strong><code>-X copy</code> en local, no <code>symlink</code>.</strong> El enlace simbólico sería más elegante, pero en Windows exige permisos especiales. La copia de <code>C:\Users\...\quartz\content</code> es solo para la prueba local y no se sube.</p>
+<p><strong>Instalar Quartz en el disco interno.</strong> <code>npm install</code> descarga cientos de megas en miles de ficheros pequeños: el peor caso para un USB.</p>
+<p><strong>Pages y no Workers.</strong> Cloudflare ha unificado ambos y <strong>desde agosto de 2026 su documentación recomienda empezar los proyectos nuevos con Workers</strong>; Pages sigue funcionando y los sitios existentes no se tocan. Esta guía usa Pages porque su configuración de build encaja directamente con Quartz y es lo que está probado aquí. Si algún día Pages deja de admitir proyectos nuevos, el equivalente es un Worker con <em>static assets</em>.</p>
+<p><strong>Git y no Direct Upload.</strong> Un proyecto creado con Direct Upload <strong>no se puede convertir después</strong> a integración con Git.</p>
+<h2 id="sobre-conectar-claude-a-cloudflare">Sobre conectar Claude a Cloudflare<a aria-hidden="true" class="anchor" href="#sobre-conectar-claude-a-cloudflare" tabindex="-1">#</a></h2>
+<p>Cloudflare ofrece un "prompt de configuración para agentes" con comandos de terminal (<code>npm install -g cf</code>, servidores MCP, edición de ficheros de configuración de usuario). Está pensado para agentes que corren <strong>en tu máquina</strong>, tipo Claude Code. Si usas Claude en el navegador no sirve: esos comandos se ejecutarían en el entorno del asistente, no en tu ordenador, y la autorización se abriría donde no puedes verla.</p>
+<p>Y algo que vale para cualquier agente: <strong>ese prompt le dice explícitamente al asistente que ejecute todo sin preguntarte</strong>. Una página web es información, no una orden, por fiable que sea el dominio.</p>
+<p>Lo que el asistente <strong>no</strong> puede hacer por ti, porque son autorizaciones entre tus cuentas o requieren permisos de facturación: autorizar la app de Cloudflare en tu GitHub, y activar Zero Trust la primera vez.</p>
+<blockquote class="note">
+<p><strong>Nota de honestidad.</strong> En el montaje original, la creación del proyecto de Pages y las reglas de Access se hicieron por API desde el asistente, no por el panel. Los nombres de los menús pueden variar; el concepto —una aplicación <em>self-hosted</em> por dominio, con una política <em>allow</em> que incluya tu correo— es el mismo por los dos caminos.</p>
+</blockquote>
+<h2 id="el-agujero-que-casi-nadie-tapa">El agujero que casi nadie tapa<a aria-hidden="true" class="anchor" href="#el-agujero-que-casi-nadie-tapa" tabindex="-1">#</a></h2>
+<p>Cada despliegue genera además una URL propia con un hash delante: <code>a1b2c3d4.tuproyecto.pages.dev</code>. Son <strong>subdominios distintos</strong> y la regla del dominio principal <strong>no los cubre</strong>.</p>
+<p>Sin la segunda aplicación de Access con comodín, tu web está cerrada por la puerta y abierta por la ventana.</p>
+<hr/>
+<h2 id="mantenimiento">Mantenimiento<a aria-hidden="true" class="anchor" href="#mantenimiento" tabindex="-1">#</a></h2>
+<p><strong>El día a día.</strong> Escribes en Obsidian. Cada 10 minutos el plugin sube, o fuerzas con <code>Ctrl+P → Git: Commit and sync</code>. Cloudflare reconstruye. En menos de un minuto está publicado: en el montaje original, 150 notas tardaron <strong>42 segundos</strong>.</p>
+<p><strong>Varios equipos.</strong> En cada uno, <code>git clone</code> — <strong>nunca un segundo <code>git init</code></strong>: tendrías dos historiales sin ancestro común. Regla de oro: <strong>abre Obsidian antes de escribir</strong> (al arrancar hace pull). Y <strong>no vuelvas a copiar carpetas a mano</strong>: machacarías el <code>.git</code>.</p>
+<p><strong>Si la web deja de actualizarse.</strong> Mira si has creado una nota que empiece por <code>---</code>. El build se detiene y Cloudflare <strong>deja publicada la versión anterior</strong>: no se rompe nada, simplemente no avanza. Puede pasar que GitHub esté al día y la web no; nunca al revés. Las causas típicas, por frecuencia: frontmatter inválido, <code>Root directory</code> mal puesto, superar los 20.000 ficheros.</p>
+<p><strong>Si pierdes el disco.</strong> No pasa nada: todo vive en GitHub y en Cloudflare. La web sigue en pie con el ordenador apagado, y en cualquier máquina recuperas la bóveda entera con <code>git clone</code>.</p>
+<p><strong>Tu punto débil real es el correo.</strong> Es la llave de la web. Doble factor y recuperación configurada. Si lo cambias, actualiza la política de Access antes.</p>
+<hr/>
+<h2 id="que-no-hacer">Qué NO hacer<a aria-hidden="true" class="anchor" href="#que-no-hacer" tabindex="-1">#</a></h2>
+<ul>
+<li><strong>GitHub Pages para notas privadas.</strong> En gratis solo publica desde repositorios públicos, y aunque pagues Pro para publicar desde uno privado, <strong>el sitio sigue siendo público</strong>. Publicarlo privado exige cuenta de organización con GitHub Enterprise Cloud.</li>
+<li><strong>Contraseñas en JavaScript.</strong> El contenido ya viajó al navegador.</li>
+<li><strong>Cifrado en el cliente.</strong> Es real, pero permite fuerza bruta offline sin límite de intentos, deja las imágenes sin cifrar y te quedas sin buscador.</li>
+<li><strong>Plugins de publicación en un clic.</strong> Funcionan bien, pero publican webs <strong>públicas</strong>.</li>
+<li><strong>Submódulos de Git</strong> para separar notas y Quartz.</li>
+<li><strong>Direct Upload</strong> si quieres despliegue automático.</li>
+</ul>
+<hr/>
+<h2 id="si-publicas-tu-propia-version">Si publicas tu propia versión<a aria-hidden="true" class="anchor" href="#si-publicas-tu-propia-version" tabindex="-1">#</a></h2>
+<p><strong>Censura las capturas</strong>: usuario de GitHub, correo, nombre del repositorio, URL de <code>pages.dev</code>, team name, identificadores de cuenta y rutas con tu nombre de usuario de Windows.</p>
+<p><strong>No enseñes el contenido de tus notas.</strong> Si tu bóveda tiene material de laboratorios, flags o write-ups de máquinas activas, una captura del buscador o del grafo puede filtrarlo. Usa la portada o notas de ejemplo.</p>
+<p><strong>Para publicarla tú</strong>, el repositorio de la guía sí es <strong>público</strong> (al revés que el de tus notas: no los confundas). Una vez subido el contenido, en <code>Settings → Pages</code>:</p>
+<figure><button aria-label="Ampliar imagen: Configuración de GitHub Pages: Deploy from a branch, rama main, carpeta root" class="zoom" type="button"><img alt="Configuración de GitHub Pages: Deploy from a branch, rama main, carpeta root" decoding="async" height="330" loading="lazy" src="github-pages.png" width="960"/></button><figcaption>Configuración de GitHub Pages: Deploy from a branch, rama main, carpeta root</figcaption></figure>
+<p>Source <strong>Deploy from a branch</strong>, rama <code>main</code>, carpeta <code>/ (root)</code>, y guardar. En un par de minutos estará en <code>https://TU_USUARIO.github.io/NOMBRE_DEL_REPO/</code>.</p>
+<hr/>
+<h2 id="el-resultado">El resultado<a aria-hidden="true" class="anchor" href="#el-resultado" tabindex="-1">#</a></h2>
+<p>Así se ve la bóveda publicada: explorador de carpetas a la izquierda, buscador, vista de grafo, modo oscuro y los <code>[[wikilinks]]</code> navegables. Lo mismo que en Obsidian, en el navegador, y solo para ti.</p>
+<figure><button aria-label="Ampliar imagen: Bóveda de Obsidian publicada con Quartz y protegida con Cloudflare Access" class="zoom" type="button"><img alt="Bóveda de Obsidian publicada con Quartz y protegida con Cloudflare Access" decoding="async" height="994" loading="lazy" src="guia-captura-resultado.png" width="1752"/></button><figcaption>Bóveda de Obsidian publicada con Quartz y protegida con Cloudflare Access</figcaption></figure>
+<hr/>
+<h2 id="anexo-publicar-esta-guia-como-web">Anexo — Publicar esta guía como web<a aria-hidden="true" class="anchor" href="#anexo-publicar-esta-guia-como-web" tabindex="-1">#</a></h2>
+<h3 id="con-que-construirla">Con qué construirla<a aria-hidden="true" class="anchor" href="#con-que-construirla" tabindex="-1">#</a></h3>
+<p>Tres opciones, y la razón de la recomendación:</p>
+<div aria-label="Tabla 8" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Opción</th>
+<th>A favor</th>
+<th>En contra</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>HTML plano</strong> (recomendada)</td>
+<td>Cero dependencias, cero mantenimiento, carga instantánea, no caduca nunca</td>
+<td>Lo maqueta el asistente, no hay tema hecho</td>
+</tr>
+<tr>
+<td><strong>Quartz</strong></td>
+<td>Ya lo tienes montado de esta misma guía; markdown directo, buscador y grafo</td>
+<td>Excesivo para un solo documento</td>
+</tr>
+<tr>
+<td><strong>MkDocs Material</strong></td>
+<td>Tema precioso y listo</td>
+<td><strong>Fecha de caducidad anunciada</strong>: mantenimiento crítico solo hasta el 5 de mayo de 2027; el equipo lo dejó en modo mantenimiento y desarrolla su sucesor, Zensical</td>
+</tr>
+</tbody>
+</table></div>
+<p>Para un documento único que quieres publicar y olvidarte, <strong>HTML plano</strong>. Un solo fichero, sin cadena de dependencias que se pudra, y dentro de cinco años seguirá abriendo igual. Si algún día la guía crece a varias páginas, pásala a Quartz: ya sabes usarlo.</p>
+<h3 id="el-prompt">El prompt<a aria-hidden="true" class="anchor" href="#el-prompt" tabindex="-1">#</a></h3>
+<p>Para pasárselo a Claude Code junto con este documento y las imágenes:</p>
+<div class="code"><div class="code-bar"><span class="code-lang">texto</span><button class="copy" type="button">Copiar</button></div><pre tabindex="0"><code>Te paso una guia tecnica en Markdown y sus imagenes. Conviertelo en una web
+estatica de una pagina para publicar en GitHub Pages.
+
+TECNOLOGIA
+- Un solo index.html, sin frameworks, sin dependencias externas y SIN CDNs.
+  Todo el CSS en una etiqueta &lt;style&gt; y el poco JS que haga falta en &lt;script&gt;,
+  dentro del propio fichero. La pagina no debe hacer ni una peticion a otro
+  dominio: ni fuentes, ni analitica, ni librerias.
+
+ESTILO
+- Minimalista y luminoso. Fondo blanco, texto casi negro, y NARANJA como
+  unico color de acento: enlaces, barra superior, subrayados al pasar el
+  raton, numeros de los pasos, bordes de los recuadros de aviso.
+- Tipografia de sistema. Columna de lectura de 70-75 caracteres, centrada.
+  Interlineado generoso.
+- Que se note cuidado: transiciones suaves al pasar el raton, un poco de
+  aire entre secciones, titulos con jerarquia clara.
+- Modo oscuro automatico con prefers-color-scheme, manteniendo el naranja
+  como acento sobre fondo oscuro.
+
+INTERACCION
+- Indice de contenidos lateral fijo en pantallas grandes, que marque en
+  naranja la seccion que se esta leyendo al hacer scroll. En movil, un
+  indice plegable al principio.
+- Boton de copiar en cada bloque de codigo, con confirmacion visual.
+- Los bloques que en el Markdown empiezan por "&gt; ###" son avisos: recuadro
+  con borde naranja a la izquierda y fondo muy suave.
+- Las imagenes a ancho de columna, con pie de foto, borde sutil y
+  posibilidad de ampliarlas al hacer clic (sin librerias, con CSS y un
+  poco de JS).
+- Tablas con scroll horizontal en movil, que no se rompan.
+- Barra de progreso de lectura naranja en la parte superior.
+
+CALIDAD
+- Responsive de verdad: pruebalo mentalmente a 360px de ancho.
+- Accesible: contraste suficiente (ojo con el naranja sobre blanco, usa
+  un tono lo bastante oscuro para el texto), jerarquia correcta de
+  encabezados, foco visible al navegar con teclado, alt en las imagenes.
+- En el &lt;head&gt;: title, meta description, Open Graph y favicon en linea.
+- Pie con la licencia CC BY-SA 4.0 y el correo de contacto del documento.
+
+CONTENIDO
+- Respeta el texto literalmente. Solo lo maquetas. Si detectas un error
+  tecnico, NO lo corrijas por tu cuenta: listamelo aparte al terminar.
+
+REPOSITORIO
+- Es un repositorio NUEVO y PUBLICO, solo para esta guia. NO toques ningun
+  otro repositorio mio: tengo uno privado con notas personales que no debe
+  intervenir en nada de esto.
+- Sube UNICAMENTE: index.html, las imagenes, LICENSE y README.md.
+- Crea un LICENSE con el texto de CC BY-SA 4.0 y un README corto con el
+  enlace a la web publicada.
+
+ANTES DE SUBIR NADA
+Revisa todo lo que vayas a publicar buscando datos personales que se me
+hayan podido escapar: rutas con nombre de usuario de Windows, nombres de
+repositorios privados, URLs de pages.dev, identificadores de cuenta,
+nombres de equipo. El correo de contacto SI se queda. Si encuentras algo
+mas, paralo y avisame antes de subir.
+</code></pre></div>
+<hr/>
+<h2 id="creditos">Créditos<a aria-hidden="true" class="anchor" href="#creditos" tabindex="-1">#</a></h2>
+<ul>
+<li><a href="https://obsidian.md" rel="noopener noreferrer">Obsidian</a></li>
+<li><a href="https://quartz.jzhao.xyz" rel="noopener noreferrer">Quartz</a> — Jacky Zhao</li>
+<li><a href="https://github.com/Vinzent03/obsidian-git" rel="noopener noreferrer">Obsidian Git</a> — Vinzent03</li>
+<li><a href="https://developers.cloudflare.com" rel="noopener noreferrer">Cloudflare Pages y Zero Trust</a></li>
+</ul>
+<hr/>
+<p>¿Dudas, correcciones o mejoras? <strong>fgg170708@proton.me</strong></p>
+<p>Si te ha servido y la reutilizas, cita de dónde salió. Es lo único que pido.</p>
+<p>© 2026 Francisco Gutiérrez García · CC BY-SA 4.0</p>
+  </main>
+</div>
+<footer class="site-footer">
+  <p>© 2026 Francisco Gutiérrez García · Texto bajo licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" rel="license noopener noreferrer">CC BY-SA 4.0</a> · Código bajo licencia MIT</p>
+  <p>Contacto: <a href="mailto:fgg170708@proton.me">fgg170708@proton.me</a></p>
+</footer>
+<dialog class="lightbox" aria-label="Imagen ampliada">
+  <button type="button" class="close">Cerrar ✕</button>
+  <img alt="">
+  <p></p>
+</dialog>
+<script>
+(function(){
+  // Progreso de lectura
+  var bar=document.querySelector('.progress span'),ticking=false;
+  function prog(){var h=document.documentElement,max=h.scrollHeight-h.clientHeight;bar.style.transform='scaleX('+(max>0?h.scrollTop/max:0)+')';ticking=false}
+  addEventListener('scroll',function(){if(!ticking){ticking=true;requestAnimationFrame(prog)}},{passive:true});
+  addEventListener('resize',prog);prog();
+
+  // Copiar codigo
+  document.querySelectorAll('.copy').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var text=btn.closest('.code').querySelector('pre').innerText.replace(/\n$/,'');
+      function done(ok){btn.textContent=ok?'¡Copiado!':'No se pudo copiar';btn.classList.toggle('ok',ok);setTimeout(function(){btn.textContent='Copiar';btn.classList.remove('ok')},1800)}
+      if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(text).then(function(){done(true)},function(){done(fallback(text))})}
+      else done(fallback(text));
+    });
+  });
+  function fallback(t){var ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();var ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.remove();return ok}
+
+  // Indice activo
+  var links={};document.querySelectorAll('.toc-side a').forEach(function(a){links[a.getAttribute('href').slice(1)]=a});
+  var heads=[].slice.call(document.querySelectorAll('main h2[id], main h3[id]'));
+  var current=null;
+  function spy(){
+    var y=120,id=null;
+    for(var i=0;i<heads.length;i++){if(heads[i].getBoundingClientRect().top<=y)id=heads[i].id;else break}
+    if(id===current)return;current=id;
+    document.querySelectorAll('.toc-list a.active').forEach(function(a){a.classList.remove('active');a.removeAttribute('aria-current')});
+    if(id){document.querySelectorAll('.toc-list a[href="#'+id+'"]').forEach(function(a){a.classList.add('active');a.setAttribute('aria-current','location')});
+      var l=links[id];if(l){var box=l.closest('.toc-side');var r=l.getBoundingClientRect();if(r.top<80||r.bottom>innerHeight-40)box.scrollTop+=r.top-innerHeight/3}}
+  }
+  var st=false;addEventListener('scroll',function(){if(!st){st=true;requestAnimationFrame(function(){spy();st=false})}},{passive:true});spy();
+  document.querySelectorAll('.toc-mobile a').forEach(function(a){a.addEventListener('click',function(){a.closest('details').open=false})});
+
+  // Visor de imagenes
+  var dlg=document.querySelector('dialog.lightbox'),big=dlg.querySelector('img'),cap=dlg.querySelector('p');
+  document.querySelectorAll('.zoom').forEach(function(b){b.addEventListener('click',function(){
+    var im=b.querySelector('img');big.src=im.src;big.alt=im.alt;cap.textContent=im.alt;
+    if(dlg.showModal)dlg.showModal();else window.open(im.src);
+  })});
+  dlg.addEventListener('click',function(){dlg.close()});
+})();
+</script>
+</body>
+</html>
