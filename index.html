@@ -20,9 +20,14 @@
 <style>
 :root{
   --bg:#ffffff; --bg-soft:#fafaf9; --text:#1c1917; --muted:#57534e; --line:#e7e5e4;
-  --accent:#ea580c;        /* naranja de barras y bordes */
-  --accent-text:#c2410c;   /* naranja para texto: 5,2:1 sobre blanco */
-  --accent-soft:#fff7ed; --code-bg:#f5f5f4; --code-text:#1c1917;
+  --accent:#f97316;          /* naranja vivo: solo bordes, barras y fondos */
+  --accent-text:#b34700;     /* naranja oscuro para texto: 5,5:1 sobre blanco */
+  --accent-tint:rgba(249,115,22,.04);
+  --accent-soft:#fff4e8;
+  --hero-from:#fff1e2; --hero-to:#ffffff;
+  --code-bg:#161412; --code-text:#ece8e3; --code-line:#2c2823; --code-lang:#fb923c;
+  --inline-code-bg:#f5f5f4;
+  --ok:#15803d;
   --measure:72ch; --radius:10px;
   --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   --mono:ui-monospace,SFMono-Regular,"Cascadia Code",Consolas,"Liberation Mono",Menlo,monospace;
@@ -30,7 +35,10 @@
 @media (prefers-color-scheme:dark){
   :root{
     --bg:#15120f; --bg-soft:#1c1915; --text:#ece8e3; --muted:#b0a89f; --line:#34302b;
-    --accent:#f97316; --accent-text:#fb923c; --accent-soft:#2a1d12; --code-bg:#201c18; --code-text:#ece8e3;
+    --accent:#f97316; --accent-text:#fb923c; --accent-tint:rgba(249,115,22,.07); --accent-soft:#2a1d12;
+    --hero-from:#2b1a0c; --hero-to:#15120f;
+    --code-bg:#0d0b0a; --code-line:#2a2622; --inline-code-bg:#221e1a;
+    --ok:#15803d;
   }
 }
 *{box-sizing:border-box}
@@ -38,52 +46,76 @@ html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:1.0625rem;line-height:1.75}
 ::selection{background:var(--accent);color:#fff}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 
 /* Barra de progreso */
-.progress{position:fixed;inset:0 0 auto 0;height:3px;z-index:50;background:transparent}
+.progress{position:fixed;inset:0 0 auto 0;height:4px;z-index:70;background:transparent;pointer-events:none}
 .progress span{display:block;height:100%;width:100%;background:var(--accent);transform-origin:0 50%;transform:scaleX(0)}
 
-.skip{position:absolute;left:-999px;top:0;background:var(--accent-text);color:#fff;padding:.5rem 1rem;z-index:60}
+.skip{position:absolute;left:-999px;top:0;background:var(--accent-text);color:#fff;padding:.5rem 1rem;z-index:80}
 .skip:focus{left:1rem;top:1rem}
 
-/* Layout */
-.layout{display:grid;grid-template-columns:minmax(0,1fr);max-width:1240px;margin:0 auto;padding:0 1.25rem}
-@media (min-width:1100px){.layout{grid-template-columns:270px minmax(0,var(--measure));gap:4rem;justify-content:center}}
-main{min-width:0;max-width:var(--measure);margin:0 auto;width:100%;padding:3rem 0 2rem}
+/* Rejilla comun a hero y contenido */
+.grid{display:grid;grid-template-columns:minmax(0,var(--measure));justify-content:center;max-width:1240px;margin:0 auto;padding:0 1.25rem}
+@media (min-width:1100px){.grid{grid-template-columns:minmax(0,var(--measure)) 260px;gap:4.5rem}}
 
-/* Indice */
+/* Hero */
+.hero{background:linear-gradient(180deg,var(--hero-from) 0%,var(--hero-to) 100%);border-bottom:1px solid var(--line)}
+.hero-inner{padding:2.6rem 0 2rem}
+.hero h1{font-size:clamp(1.85rem,4.2vw,2.6rem);line-height:1.15;letter-spacing:-.02em;margin:0 0 .9rem;font-weight:800}
+.badges{list-style:none;display:flex;flex-wrap:wrap;gap:.45rem;margin:0 0 1.2rem;padding:0}
+.badges li{margin:0;font-size:.78rem;font-weight:600;line-height:1;padding:.42rem .75rem;border:1.5px solid var(--accent);border-radius:999px;color:var(--accent-text);background:var(--bg)}
+.hero p{margin:.1rem 0;color:var(--muted);font-size:.98rem;line-height:1.6}
+.hero p:first-of-type{color:var(--text);font-size:1.05rem}
+.hero p:first-of-type strong{color:var(--accent-text)}
+.hero p:nth-of-type(2){margin-top:.9rem;font-size:.9rem}
+
+/* Contenido */
+main{min-width:0;width:100%;padding:1rem 0 2rem}
+
+/* Indice lateral (derecha) */
 .toc-side{display:none}
 @media (min-width:1100px){
-  .toc-side{display:block;position:sticky;top:0;align-self:start;max-height:100vh;overflow-y:auto;padding:3rem 0 2rem;scrollbar-width:thin}
+  .toc-side{display:block;position:sticky;top:0;align-self:start;max-height:100vh;overflow-y:auto;padding:2.5rem 0 2rem;scrollbar-width:thin}
 }
 .toc-title{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:0 0 .75rem}
 .toc-list{list-style:none;margin:0;padding:0;font-size:.875rem;line-height:1.4}
+.toc-list li{margin:0}
 .toc-list a{display:block;padding:.3rem .75rem;color:var(--muted);text-decoration:none;border-left:2px solid var(--line);transition:color .2s,border-color .2s,background .2s}
 .toc-list a:hover{color:var(--text);border-left-color:var(--muted)}
-.toc-list a.active{color:var(--accent-text);border-left-color:var(--accent);background:var(--accent-soft);font-weight:600}
-.toc-list .toc-h3 a{padding-left:1.6rem;font-size:.8125rem}
+.toc-list a.active{color:var(--accent-text);border-left:3px solid var(--accent);background:var(--accent-tint);font-weight:600}
+.toc-list .toc-h3 a{padding-left:1.5rem;font-size:.8125rem}
 .toc-list .toc-part a{margin-top:.9rem;font-weight:700;color:var(--text);text-transform:uppercase;letter-spacing:.04em;font-size:.75rem}
-.toc-mobile{margin:0 0 2.5rem;border:1px solid var(--line);border-radius:var(--radius);background:var(--bg-soft)}
-.toc-mobile summary{cursor:pointer;padding:.85rem 1rem;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center}
-.toc-mobile summary::-webkit-details-marker{display:none}
-.toc-mobile summary::after{content:"";width:.55rem;height:.55rem;border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);transform:rotate(45deg);transition:transform .2s;margin-right:.25rem}
-.toc-mobile[open] summary::after{transform:rotate(-135deg)}
-.toc-mobile nav{padding:0 .5rem 1rem;max-height:60vh;overflow-y:auto}
-@media (min-width:1100px){.toc-mobile{display:none}}
+
+/* Indice flotante (< 1100px) */
+.toc-fab{position:fixed;right:1rem;bottom:1rem;z-index:60;display:flex;align-items:center;gap:.45rem;font:600 .9rem var(--font);color:#fff;background:var(--accent-text);border:0;border-radius:999px;padding:.75rem 1.1rem;box-shadow:0 6px 20px -6px rgba(0,0,0,.35);cursor:pointer;transition:transform .2s,box-shadow .2s}
+.toc-fab:hover{transform:translateY(-2px);box-shadow:0 10px 24px -8px rgba(0,0,0,.4)}
+.toc-fab svg{width:1.1rem;height:1.1rem}
+@media (prefers-color-scheme:dark){.toc-fab{background:#c2410c}}
+.toc-panel{position:fixed;right:1rem;bottom:4.6rem;z-index:61;width:min(340px,calc(100vw - 2rem));max-height:min(70vh,560px);overflow-y:auto;background:var(--bg);border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:var(--radius);box-shadow:0 18px 50px -12px rgba(0,0,0,.35);padding:1rem .75rem 1rem;opacity:0;transform:translateY(10px);visibility:hidden;transition:opacity .2s,transform .2s,visibility .2s}
+.toc-panel.open{opacity:1;transform:none;visibility:visible}
+@media (min-width:1100px){.toc-fab,.toc-panel{display:none}}
 
 /* Tipografia */
-.doc-header{margin-bottom:2.5rem}
-h1{font-size:clamp(2rem,5vw,2.9rem);line-height:1.15;letter-spacing:-.02em;margin:0 0 1rem;font-weight:800}
-.doc-header h1 + p strong{color:var(--accent-text)}
-.doc-header p{margin:.15rem 0;color:var(--muted)}
-.doc-header p:nth-of-type(2){margin-top:1.25rem}
 h2,h3,h4{line-height:1.3;scroll-margin-top:1.5rem;position:relative}
-h2{font-size:1.6rem;margin:3.5rem 0 1rem;letter-spacing:-.01em;padding-bottom:.4rem;border-bottom:1px solid var(--line)}
-h2.part{font-size:clamp(1.6rem,4vw,2.1rem);margin-top:5rem;padding:1.25rem 0 .6rem;border-bottom:3px solid var(--accent);letter-spacing:.01em}
+h2{font-size:1.6rem;margin:3.25rem 0 1rem;letter-spacing:-.01em;padding-top:.9rem}
+h2::before{content:"";position:absolute;top:0;left:0;width:2.5rem;height:4px;border-radius:2px;background:var(--accent)}
+h2.part{font-size:clamp(1.6rem,4vw,2.1rem);margin-top:4.5rem;padding:1.1rem 0 .6rem;border-bottom:1px solid var(--line);letter-spacing:.01em}
+h2.part::before{width:100%;height:4px}
 h3{font-size:1.25rem;margin:2.5rem 0 .75rem}
 h4{font-size:1.05rem;margin:2rem 0 .5rem}
-.anchor{margin-left:.45rem;color:var(--accent-text);text-decoration:none;opacity:0;transition:opacity .2s;font-weight:400}
-h2:hover .anchor,h3:hover .anchor{opacity:.8}
+.anchor{margin-left:.45rem;color:var(--muted);text-decoration:none;opacity:0;transition:opacity .2s,color .2s;font-weight:400}
+h2:hover .anchor,h3:hover .anchor{opacity:1;color:var(--accent-text)}
+main>h2:first-child{margin-top:2rem}
+
+/* Bloque N */
+.step-h{display:flex;align-items:center;gap:1rem;margin-top:3rem}
+.step-num{flex:none;font-size:2.9rem;line-height:1;font-weight:800;color:var(--accent-text);min-width:1.5ch;text-align:right;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.step-text{display:flex;flex-direction:column;padding-left:1rem;border-left:3px solid var(--accent)}
+.step-kicker{font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:700;line-height:1.3}
+.step-title{line-height:1.3}
+.step-h .anchor{align-self:center}
+
 p,ul,ol{margin:0 0 1.15rem}
 li{margin:.3rem 0}
 li::marker{color:var(--accent-text)}
@@ -91,27 +123,27 @@ ol>li::marker{font-weight:700}
 strong{font-weight:700}
 hr{border:0;height:1px;background:var(--line);margin:3rem 0}
 
-a{color:var(--accent-text);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em;transition:text-decoration-color .2s,text-decoration-thickness .2s,color .2s}
-a:hover{text-decoration-thickness:2px;text-decoration-color:var(--accent)}
+a{color:var(--accent-text);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em;text-decoration-color:currentColor;transition:text-decoration-thickness .15s,text-decoration-color .15s}
+a:hover{text-decoration-thickness:3px;text-decoration-color:var(--accent)}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:4px}
 
 /* Codigo */
-code{font-family:var(--mono);font-size:.88em;background:var(--code-bg);color:var(--code-text);padding:.12em .38em;border-radius:5px;border:1px solid var(--line);overflow-wrap:anywhere}
-.code{margin:1.25rem 0 1.6rem;border:1px solid var(--line);border-radius:var(--radius);background:var(--code-bg);overflow:hidden;transition:border-color .2s}
-.code:hover{border-color:var(--accent)}
-.code-bar{display:flex;justify-content:space-between;align-items:center;padding:.35rem .5rem .35rem .9rem;border-bottom:1px solid var(--line);font-size:.75rem}
-.code-lang{color:var(--muted);font-family:var(--mono);text-transform:lowercase}
-.copy{font:600 .75rem var(--font);color:var(--accent-text);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:.3rem .7rem;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
-.copy:hover{border-color:var(--accent)}
-.copy.ok{background:var(--accent);border-color:var(--accent);color:#fff}
-pre{margin:0;padding:1rem 1.1rem;overflow-x:auto;font-size:.84rem;line-height:1.6;tab-size:4}
-pre code{background:none;border:0;padding:0;font-size:inherit;border-radius:0;overflow-wrap:normal}
+code{font-family:var(--mono);font-size:.88em;background:var(--inline-code-bg);color:var(--text);padding:.12em .38em;border-radius:5px;border:1px solid var(--line);overflow-wrap:anywhere}
+.code{position:relative;margin:1.25rem 0 1.6rem;border-radius:var(--radius);background:var(--code-bg);color:var(--code-text);overflow:hidden;border:1px solid var(--code-line)}
+.code-bar{display:flex;justify-content:space-between;align-items:center;min-height:2.3rem;padding:.3rem .5rem .3rem .95rem;border-bottom:1px solid var(--code-line)}
+.code-lang{color:var(--code-lang);font:700 .72rem var(--mono);text-transform:lowercase;letter-spacing:.04em}
+.copy{font:600 .75rem var(--font);color:var(--code-text);background:transparent;border:1px solid #57514a;border-radius:6px;padding:.3rem .75rem;cursor:pointer;opacity:0;transition:opacity .2s,background .2s,border-color .2s}
+.code:hover .copy,.code:focus-within .copy,.copy.ok{opacity:1}
+.copy:hover{border-color:var(--accent);color:#fff}
+.copy.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+@media (hover:none){.copy{opacity:1}}
+pre{margin:0;padding:1rem 1.1rem;overflow-x:auto;font-size:.84rem;line-height:1.6;tab-size:4;color:var(--code-text);scrollbar-color:#57514a transparent}
+pre code{background:none;border:0;padding:0;font-size:inherit;border-radius:0;color:inherit;overflow-wrap:normal}
 
 /* Avisos y notas */
-.callout{margin:1.75rem 0;padding:1.1rem 1.3rem;border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 var(--radius) var(--radius) 0}
+.callout{margin:1.75rem 0;padding:1.1rem 1.3rem;border-left:6px solid var(--accent);background:var(--accent-tint);border-radius:0 var(--radius) var(--radius) 0}
 .callout-title{font-weight:700;font-size:1.05rem;margin:0 0 .5rem}
 .callout>:last-child{margin-bottom:0}
-.callout .code{background:var(--bg)}
 blockquote.note{margin:1.5rem 0;padding:.9rem 1.2rem;border-left:3px solid var(--line);background:var(--bg-soft);border-radius:0 var(--radius) var(--radius) 0;color:var(--text)}
 blockquote.note>:last-child{margin-bottom:0}
 
@@ -119,164 +151,66 @@ blockquote.note>:last-child{margin-bottom:0}
 .table-wrap{overflow-x:auto;margin:1.25rem 0 1.75rem;border:1px solid var(--line);border-radius:var(--radius)}
 table{border-collapse:collapse;width:100%;font-size:.92rem;line-height:1.5}
 th,td{text-align:left;padding:.6rem .85rem;border-bottom:1px solid var(--line);vertical-align:top}
-th{background:var(--bg-soft);font-weight:700;white-space:nowrap}
+th{background:var(--bg-soft);font-weight:700;white-space:nowrap;border-bottom:2px solid var(--accent)}
 tr:last-child td{border-bottom:0}
 tbody tr{transition:background .15s}
-tbody tr:hover{background:var(--accent-soft)}
+tbody tr:hover{background:var(--accent-tint)}
 
 /* Figuras */
-figure{margin:1.75rem 0 2rem}
-.zoom{display:block;width:100%;padding:0;margin:0;border:1px solid var(--line);border-radius:var(--radius);background:var(--bg-soft);cursor:zoom-in;overflow:hidden;transition:border-color .2s,box-shadow .2s}
-.zoom:hover{border-color:var(--accent);box-shadow:0 6px 24px -12px rgba(234,88,12,.5)}
+figure{margin:1.9rem 0 2.1rem}
+.zoom{display:block;width:100%;padding:0;margin:0;border:1px solid #d6d3d1;border-radius:12px;background:var(--bg-soft);cursor:zoom-in;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.05),0 10px 28px -14px rgba(0,0,0,.22);transition:border-color .2s,box-shadow .2s,transform .2s}
+.zoom:hover{border-color:var(--accent);box-shadow:0 1px 2px rgba(0,0,0,.05),0 14px 34px -14px rgba(0,0,0,.3)}
+@media (prefers-color-scheme:dark){.zoom{border-color:#3a352f;box-shadow:0 10px 28px -14px rgba(0,0,0,.6)}}
 .zoom img{display:block;max-width:100%;height:auto;margin:0 auto}
-figcaption{font-size:.85rem;color:var(--muted);margin-top:.6rem;text-align:center}
+figcaption{font-size:.82rem;font-style:italic;color:var(--muted);margin-top:.7rem;text-align:center;line-height:1.5}
 
 /* Visor de imagenes */
 dialog.lightbox{border:0;padding:0;background:transparent;max-width:96vw;max-height:94vh}
 dialog.lightbox::backdrop{background:rgba(10,8,6,.86)}
 dialog.lightbox img{display:block;max-width:96vw;max-height:86vh;width:auto;height:auto;border-radius:8px;cursor:zoom-out}
-dialog.lightbox p{color:#eee;text-align:center;font-size:.9rem;margin:.6rem 0 0}
+dialog.lightbox p{color:#eee;text-align:center;font-size:.9rem;font-style:italic;margin:.6rem 0 0}
 dialog.lightbox .close{position:fixed;top:1rem;right:1rem;font:600 .9rem var(--font);background:#fff;color:#1c1917;border:0;border-radius:999px;padding:.45rem .9rem;cursor:pointer}
 
 /* details del prompt manual */
-main details:not(.toc-mobile){margin:1.25rem 0;border:1px solid var(--line);border-radius:var(--radius);padding:.2rem 1rem}
-main details:not(.toc-mobile)>summary{cursor:pointer;padding:.6rem 0;font-weight:600;color:var(--accent-text)}
-main details[open]:not(.toc-mobile)>summary{border-bottom:1px solid var(--line);margin-bottom:1rem}
+main details{margin:1.25rem 0;border:1px solid var(--line);border-radius:var(--radius);padding:.2rem 1rem}
+main details>summary{cursor:pointer;padding:.6rem 0;font-weight:600;color:var(--accent-text)}
+main details[open]>summary{border-bottom:1px solid var(--line);margin-bottom:1rem}
 
 /* Pie */
-.site-footer{max-width:var(--measure);margin:4rem auto 0;padding:2rem 1.25rem 3rem;border-top:3px solid var(--accent);font-size:.9rem;color:var(--muted);text-align:center}
+.site-footer{max-width:var(--measure);margin:4rem auto 0;padding:2rem 1.25rem 5.5rem;border-top:3px solid var(--accent);font-size:.9rem;color:var(--muted);text-align:center}
 .site-footer p{margin:.35rem 0}
 
 @media (max-width:480px){
   body{font-size:1rem}
-  main{padding-top:2rem}
+  .hero-inner{padding:1.9rem 0 1.5rem}
+  .badges li{font-size:.72rem;padding:.38rem .62rem}
   pre{font-size:.78rem}
   th,td{padding:.5rem .6rem}
   .callout{padding:1rem}
+  .step-num{font-size:2.3rem}
+  .step-h{gap:.75rem}
+  .step-text{padding-left:.75rem}
 }
-@media print{.progress,.toc-side,.toc-mobile,.copy{display:none}.code{break-inside:avoid}}
+@media print{.progress,.toc-side,.toc-fab,.toc-panel,.copy{display:none}.code{break-inside:avoid}}
 </style>
 </head>
 <body>
 <a class="skip" href="#contenido">Saltar al contenido</a>
 <div class="progress" aria-hidden="true"><span></span></div>
-<div class="layout">
-  <aside class="toc-side" aria-label="Índice de contenidos">
-    <p class="toc-title">Contenido</p>
-    <nav><ol class="toc-list">
-<li class="toc-h2"><a href="#licencia">Licencia</a></li>
-<li class="toc-h2"><a href="#de-donde-sale-esto">De dónde sale esto</a></li>
-<li class="toc-h2"><a href="#el-problema-en-una-frase">El problema, en una frase</a></li>
-<li class="toc-h3"><a href="#las-soluciones-que-existen-y-por-que-fallan">Las soluciones que existen, y por qué fallan</a></li>
-<li class="toc-h3"><a href="#que-hay-publicado-sobre-esto">Qué hay publicado sobre esto</a></li>
-<li class="toc-h2"><a href="#que-consigues">Qué consigues</a></li>
-<li class="toc-part"><a href="#parte-a-receta-rapida">PARTE A — RECETA RÁPIDA</a></li>
-<li class="toc-h3"><a href="#bloque-0-tus-datos">Bloque 0 — Tus datos</a></li>
-<li class="toc-h3"><a href="#bloque-1-instalar-git-y-node">Bloque 1 — Instalar Git y Node</a></li>
-<li class="toc-h3"><a href="#bloque-2-identidad-de-git">Bloque 2 — Identidad de Git</a></li>
-<li class="toc-h3"><a href="#bloque-3-manual-crear-el-repositorio">Bloque 3 — MANUAL: crear el repositorio</a></li>
-<li class="toc-h3"><a href="#bloque-4-convertir-la-boveda-en-repositorio-y-subirla">Bloque 4 — Convertir la bóveda en repositorio y subirla</a></li>
-<li class="toc-h3"><a href="#bloque-5-el-plugin-de-obsidian-la-automatizacion">Bloque 5 — El plugin de Obsidian (la automatización)</a></li>
-<li class="toc-h3"><a href="#bloque-6-limpiar-las-notas-antes-de-construir">Bloque 6 — Limpiar las notas antes de construir</a></li>
-<li class="toc-h3"><a href="#bloque-7-quartz-en-local">Bloque 7 — Quartz en local</a></li>
-<li class="toc-h3"><a href="#bloque-8-llevar-quartz-al-repositorio">Bloque 8 — Llevar Quartz al repositorio</a></li>
-<li class="toc-h3"><a href="#bloque-9-cloudflare">Bloque 9 — Cloudflare</a></li>
-<li class="toc-h3"><a href="#bloque-10-comprobar-que-esta-protegida">Bloque 10 — Comprobar que está protegida</a></li>
-<li class="toc-part"><a href="#parte-b-la-guia-explicada">PARTE B — LA GUÍA EXPLICADA</a></li>
-<li class="toc-h2"><a href="#las-piezas">Las piezas</a></li>
-<li class="toc-h2"><a href="#limites-del-plan-gratuito">Límites del plan gratuito</a></li>
-<li class="toc-h2"><a href="#el-plugin-de-obsidian">El plugin de Obsidian</a></li>
-<li class="toc-h2"><a href="#los-dos-problemas-que-vas-a-tener">Los dos problemas que vas a tener</a></li>
-<li class="toc-h3"><a href="#1-notas-que-empiezan-por">1. Notas que empiezan por ---</a></li>
-<li class="toc-h3"><a href="#2-la-portada-da-404">2. La portada da 404</a></li>
-<li class="toc-h2"><a href="#decisiones-de-diseno-y-por-que">Decisiones de diseño, y por qué</a></li>
-<li class="toc-h2"><a href="#sobre-conectar-claude-a-cloudflare">Sobre conectar Claude a Cloudflare</a></li>
-<li class="toc-h2"><a href="#el-agujero-que-casi-nadie-tapa">El agujero que casi nadie tapa</a></li>
-<li class="toc-h2"><a href="#mantenimiento">Mantenimiento</a></li>
-<li class="toc-h2"><a href="#que-no-hacer">Qué NO hacer</a></li>
-<li class="toc-h2"><a href="#si-publicas-tu-propia-version">Si publicas tu propia versión</a></li>
-<li class="toc-h2"><a href="#el-resultado">El resultado</a></li>
-<li class="toc-h2"><a href="#anexo-publicar-esta-guia-como-web">Anexo — Publicar esta guía como web</a></li>
-<li class="toc-h3"><a href="#con-que-construirla">Con qué construirla</a></li>
-<li class="toc-h3"><a href="#el-prompt">El prompt</a></li>
-<li class="toc-h2"><a href="#creditos">Créditos</a></li>
-</ol></nav>
-  </aside>
-  <main id="contenido">
-    <details class="toc-mobile">
-      <summary>Índice de contenidos</summary>
-      <nav aria-label="Índice de contenidos"><ol class="toc-list">
-<li class="toc-h2"><a href="#licencia">Licencia</a></li>
-<li class="toc-h2"><a href="#de-donde-sale-esto">De dónde sale esto</a></li>
-<li class="toc-h2"><a href="#el-problema-en-una-frase">El problema, en una frase</a></li>
-<li class="toc-h3"><a href="#las-soluciones-que-existen-y-por-que-fallan">Las soluciones que existen, y por qué fallan</a></li>
-<li class="toc-h3"><a href="#que-hay-publicado-sobre-esto">Qué hay publicado sobre esto</a></li>
-<li class="toc-h2"><a href="#que-consigues">Qué consigues</a></li>
-<li class="toc-part"><a href="#parte-a-receta-rapida">PARTE A — RECETA RÁPIDA</a></li>
-<li class="toc-h3"><a href="#bloque-0-tus-datos">Bloque 0 — Tus datos</a></li>
-<li class="toc-h3"><a href="#bloque-1-instalar-git-y-node">Bloque 1 — Instalar Git y Node</a></li>
-<li class="toc-h3"><a href="#bloque-2-identidad-de-git">Bloque 2 — Identidad de Git</a></li>
-<li class="toc-h3"><a href="#bloque-3-manual-crear-el-repositorio">Bloque 3 — MANUAL: crear el repositorio</a></li>
-<li class="toc-h3"><a href="#bloque-4-convertir-la-boveda-en-repositorio-y-subirla">Bloque 4 — Convertir la bóveda en repositorio y subirla</a></li>
-<li class="toc-h3"><a href="#bloque-5-el-plugin-de-obsidian-la-automatizacion">Bloque 5 — El plugin de Obsidian (la automatización)</a></li>
-<li class="toc-h3"><a href="#bloque-6-limpiar-las-notas-antes-de-construir">Bloque 6 — Limpiar las notas antes de construir</a></li>
-<li class="toc-h3"><a href="#bloque-7-quartz-en-local">Bloque 7 — Quartz en local</a></li>
-<li class="toc-h3"><a href="#bloque-8-llevar-quartz-al-repositorio">Bloque 8 — Llevar Quartz al repositorio</a></li>
-<li class="toc-h3"><a href="#bloque-9-cloudflare">Bloque 9 — Cloudflare</a></li>
-<li class="toc-h3"><a href="#bloque-10-comprobar-que-esta-protegida">Bloque 10 — Comprobar que está protegida</a></li>
-<li class="toc-part"><a href="#parte-b-la-guia-explicada">PARTE B — LA GUÍA EXPLICADA</a></li>
-<li class="toc-h2"><a href="#las-piezas">Las piezas</a></li>
-<li class="toc-h2"><a href="#limites-del-plan-gratuito">Límites del plan gratuito</a></li>
-<li class="toc-h2"><a href="#el-plugin-de-obsidian">El plugin de Obsidian</a></li>
-<li class="toc-h2"><a href="#los-dos-problemas-que-vas-a-tener">Los dos problemas que vas a tener</a></li>
-<li class="toc-h3"><a href="#1-notas-que-empiezan-por">1. Notas que empiezan por ---</a></li>
-<li class="toc-h3"><a href="#2-la-portada-da-404">2. La portada da 404</a></li>
-<li class="toc-h2"><a href="#decisiones-de-diseno-y-por-que">Decisiones de diseño, y por qué</a></li>
-<li class="toc-h2"><a href="#sobre-conectar-claude-a-cloudflare">Sobre conectar Claude a Cloudflare</a></li>
-<li class="toc-h2"><a href="#el-agujero-que-casi-nadie-tapa">El agujero que casi nadie tapa</a></li>
-<li class="toc-h2"><a href="#mantenimiento">Mantenimiento</a></li>
-<li class="toc-h2"><a href="#que-no-hacer">Qué NO hacer</a></li>
-<li class="toc-h2"><a href="#si-publicas-tu-propia-version">Si publicas tu propia versión</a></li>
-<li class="toc-h2"><a href="#el-resultado">El resultado</a></li>
-<li class="toc-h2"><a href="#anexo-publicar-esta-guia-como-web">Anexo — Publicar esta guía como web</a></li>
-<li class="toc-h3"><a href="#con-que-construirla">Con qué construirla</a></li>
-<li class="toc-h3"><a href="#el-prompt">El prompt</a></li>
-<li class="toc-h2"><a href="#creditos">Créditos</a></li>
-</ol></nav>
-    </details>
-<header class="doc-header"><h1>Tu bóveda de Obsidian como web privada, gratis y automática</h1>
+<header class="hero">
+  <div class="grid"><div class="hero-inner">
+<h1>Tu bóveda de Obsidian como web privada, gratis y automática</h1><ul aria-label="Características" class="badges"><li>Gratis</li><li>Privada</li><li>Quartz 5</li><li>Cloudflare Access</li><li>CC BY-SA</li></ul>
 <p><strong>Obsidian + Git + Quartz 5 + Cloudflare Access</strong><br/>
 Guía completa, con los errores reales que te vas a encontrar.</p>
 <p>Autor: <strong>Francisco Gutiérrez García</strong><br/>
 Contacto: <strong>fgg170708@proton.me</strong><br/>
 Última revisión: <strong>diciembre de 2026</strong></p>
-</header><hr/>
-<h2 id="licencia">Licencia<a aria-hidden="true" class="anchor" href="#licencia" tabindex="-1">#</a></h2>
-<p>Publicado bajo <strong>Creative Commons Reconocimiento-CompartirIgual 4.0 Internacional (CC BY-SA 4.0)</strong>.</p>
-<ul>
-<li><strong>Es gratis y libre.</strong> Cópiala, tradúcela, adáptala, republícala.</li>
-<li><strong>Cita al autor.</strong> Si la reutilizas, nombra a Francisco Gutiérrez García y enlaza al original.</li>
-<li><strong>Compártela igual.</strong> Las versiones derivadas llevan esta misma licencia. Nadie puede cerrar esto y presentarlo como suyo.</li>
-</ul>
-<p>Los comandos y fragmentos de código se ofrecen además bajo <strong>licencia MIT</strong>.</p>
-<p>© 2026 Francisco Gutiérrez García.</p>
-<p><strong>Sin garantías.</strong> Esta guía se ofrece tal cual. Toca configuración de seguridad de tu sistema y publica contenido en internet: entiende cada paso antes de ejecutarlo y verifica el resultado. El autor no se responsabiliza de pérdidas de datos ni de exposición de información.</p>
-<blockquote class="note">
-<p><strong>Transparencia.</strong> El montaje descrito se hizo en una sesión de trabajo asistida por IA, depurando los fallos sobre la marcha. Documenta lo que funcionó de verdad, errores incluidos. Donde un paso no se ejecutó exactamente como se describe, está marcado.</p>
-</blockquote>
-<hr/>
-<h2 id="de-donde-sale-esto">De dónde sale esto<a aria-hidden="true" class="anchor" href="#de-donde-sale-esto" tabindex="-1">#</a></h2>
-<p>Tenía mis apuntes de ciberseguridad en una bóveda de Obsidian dentro de un pendrive. Lo llevaba al instituto y a casa, y en casa mantenía una segunda copia a mano: borraba la carpeta vieja, pegaba la del pendrive encima. Cada vez.</p>
-<p>Tres problemas:</p>
-<ol>
-<li><strong>Si pierdo el pendrive, pierdo meses de trabajo.</strong> Sin copia real ni historial.</li>
-<li><strong>No podía consultar mis notas sin llevarlo encima.</strong></li>
-<li><strong>Copiar carpetas a mano acaba mal.</strong> Un día borras la buena.</li>
-</ol>
-<p>Las alternativas no encajaban. Notion se queda corto en gratis. Obsidian Publish cuesta unos 8 €/mes. Y casi todas las guías llevan a GitHub Pages, que para esto <strong>no sirve</strong>: el sitio acaba siendo público, y mis notas tienen material de laboratorios que no debe estar al alcance de cualquiera.</p>
-<p>Resultado: <strong>notas en un repositorio privado, publicadas como web, con un login delante. 0 €.</strong></p>
-<p>Lo publico porque la información está dispersa, desactualizada (casi todo es de Quartz v4 y ya va por la 5) y porque el problema lo tiene mucha gente.</p>
-<hr/>
+
+  </div></div>
+</header>
+<div class="grid">
+  <main id="contenido">
+
 <h2 id="el-problema-en-una-frase">El problema, en una frase<a aria-hidden="true" class="anchor" href="#el-problema-en-una-frase" tabindex="-1">#</a></h2>
 <p><strong>Quiero leer mis notas desde cualquier sitio sin llevar el pendrive, sin pagar, y que no las vea nadie más.</strong></p>
 <p>Suena sencillo. No lo es, y conviene entender por qué antes de montar nada.</p>
@@ -348,6 +282,18 @@ Contacto: <strong>fgg170708@proton.me</strong><br/>
 <p>El caso contrario —<strong>toda la bóveda publicada pero accesible solo para ti</strong>— está mucho menos documentado. Y es un caso legítimo y común: apuntes de estudio, notas de trabajo, documentación personal, material de laboratorios. Cosas que quieres consultar desde cualquier sitio y que no quieres enseñar a nadie.</p>
 <p>Esta guía cubre ese hueco, y además lo hace con <strong>Quartz 5</strong>, cuando casi todo lo publicado es de la v4 y los comandos ya no coinciden.</p>
 <hr/>
+<h2 id="de-donde-sale-esto">De dónde sale esto<a aria-hidden="true" class="anchor" href="#de-donde-sale-esto" tabindex="-1">#</a></h2>
+<p>Tenía mis apuntes de ciberseguridad en una bóveda de Obsidian dentro de un pendrive. Lo llevaba al instituto y a casa, y en casa mantenía una segunda copia a mano: borraba la carpeta vieja, pegaba la del pendrive encima. Cada vez.</p>
+<p>Tres problemas:</p>
+<ol>
+<li><strong>Si pierdo el pendrive, pierdo meses de trabajo.</strong> Sin copia real ni historial.</li>
+<li><strong>No podía consultar mis notas sin llevarlo encima.</strong></li>
+<li><strong>Copiar carpetas a mano acaba mal.</strong> Un día borras la buena.</li>
+</ol>
+<p>Las alternativas no encajaban. Notion se queda corto en gratis. Obsidian Publish cuesta unos 8 €/mes. Y casi todas las guías llevan a GitHub Pages, que para esto <strong>no sirve</strong>: el sitio acaba siendo público, y mis notas tienen material de laboratorios que no debe estar al alcance de cualquiera.</p>
+<p>Resultado: <strong>notas en un repositorio privado, publicadas como web, con un login delante. 0 €.</strong></p>
+<p>Lo publico porque la información está dispersa, desactualizada (casi todo es de Quartz v4 y ya va por la 5) y porque el problema lo tiene mucha gente.</p>
+<hr/>
 <h2 id="que-consigues">Qué consigues<a aria-hidden="true" class="anchor" href="#que-consigues" tabindex="-1">#</a></h2>
 <div class="code"><div class="code-bar"><span class="code-lang">texto</span><button class="copy" type="button">Copiar</button></div><pre tabindex="0"><code>Escribes en Obsidian
         ↓  automático, cada 10 minutos
@@ -373,7 +319,7 @@ tusitio.pages.dev  ←  solo entra tu correo
 <p><strong>Todo en la misma ventana de PowerShell.</strong> Los bloques usan variables: si cierras la ventana, vuelve a ejecutar el Bloque 0. Y donde el texto diga <strong>MANUAL</strong>, es un paso que haces tú en el navegador.</p>
 </blockquote>
 <hr/>
-<h3 id="bloque-0-tus-datos">Bloque 0 — Tus datos<a aria-hidden="true" class="anchor" href="#bloque-0-tus-datos" tabindex="-1">#</a></h3>
+<h3 class="step-h" id="bloque-0-tus-datos"><span aria-hidden="true" class="step-num">0</span><span class="step-text"><span class="step-kicker">Bloque 0</span><span class="sr-only"> — </span><span class="step-title">Tus datos</span></span><a aria-hidden="true" class="anchor" href="#bloque-0-tus-datos" tabindex="-1">#</a></h3>
 <p>Rellena estas cuatro líneas y pega el bloque entero:</p>
 <div class="code"><div class="code-bar"><span class="code-lang">powershell</span><button class="copy" type="button">Copiar</button></div><pre tabindex="0"><code class="language-powershell">$REPO_DIR = "E:\MiBoveda"          # carpeta de la boveda = raiz del repo (la que contiene .obsidian)
 $NOTAS    = "Notas"                # subcarpeta con tus notas dentro de la boveda
@@ -392,7 +338,7 @@ Write-Host "Notas en: $RUTA_NOTAS"
 <p>Muévelas con el Explorador antes de empezar, o con Git después (<code>git mv</code>), pero resuélvelo ahora.</p>
 </aside>
 <hr/>
-<h3 id="bloque-1-instalar-git-y-node">Bloque 1 — Instalar Git y Node<a aria-hidden="true" class="anchor" href="#bloque-1-instalar-git-y-node" tabindex="-1">#</a></h3>
+<h3 class="step-h" id="bloque-1-instalar-git-y-node"><span aria-hidden="true" class="step-num">1</span><span class="step-text"><span class="step-kicker">Bloque 1</span><span class="sr-only"> — </span><span class="step-title">Instalar Git y Node</span></span><a aria-hidden="true" class="anchor" href="#bloque-1-instalar-git-y-node" tabindex="-1">#</a></h3>
 <div class="code"><div class="code-bar"><span class="code-lang">powershell</span><button class="copy" type="button">Copiar</button></div><pre tabindex="0"><code class="language-powershell">winget install --id Git.Git -e --accept-package-agreements --accept-source-agreements
 winget install --id OpenJS.NodeJS.LTS --accept-package-agreements --accept-source-agreements
 </code></pre></div>
@@ -405,12 +351,12 @@ winget install --id OpenJS.NodeJS.LTS --accept-package-agreements --accept-sourc
 </code></pre></div>
 <p>Node debe ser v22.22 o superior.</p>
 <hr/>
-<h3 id="bloque-2-identidad-de-git">Bloque 2 — Identidad de Git<a aria-hidden="true" class="anchor" href="#bloque-2-identidad-de-git" tabindex="-1">#</a></h3>
+<h3 class="step-h" id="bloque-2-identidad-de-git"><span aria-hidden="true" class="step-num">2</span><span class="step-text"><span class="step-kicker">Bloque 2</span><span class="sr-only"> — </span><span class="step-title">Identidad de Git</span></span><a aria-hidden="true" class="anchor" href="#bloque-2-identidad-de-git" tabindex="-1">#</a></h3>
 <div class="code"><div class="code-bar"><span class="code-lang">powershell</span><button class="copy" type="button">Copiar</button></div><pre tabindex="0"><code class="language-powershell">git config --global user.name "$GH_USER"
 git config --global user.email "TU_CORREO"
 </code></pre></div>
 <hr/>
-<h3 id="bloque-3-manual-crear-el-repositorio">Bloque 3 — MANUAL: crear el repositorio<a aria-hidden="true" class="anchor" href="#bloque-3-manual-crear-el-repositorio" tabindex="-1">#</a></h3>
+<h3 class="step-h" id="bloque-3-manual-crear-el-repositorio"><span aria-hidden="true" class="step-num">3</span><span class="step-text"><span class="step-kicker">Bloque 3</span><span class="sr-only"> — </span><span class="step-title">MANUAL: crear el repositorio</span></span><a aria-hidden="true" class="anchor" href="#bloque-3-manual-crear-el-repositorio" tabindex="-1">#</a></h3>
 <p>En GitHub: <code>+</code> → <strong>New repository</strong></p>
 <ul>
 <li><strong>Name:</strong> el valor de <code>$GH_REPO</code></li>
@@ -419,7 +365,7 @@ git config --global user.email "TU_CORREO"
 </ul>
 <p>Tiene que quedar <strong>completamente vacío</strong>.</p>
 <hr/>
-<h3 id="bloque-4-convertir-la-boveda-en-repositorio-y-subirla">Bloque 4 — Convertir la bóveda en repositorio y subirla<a aria-hidden="true" class="anchor" href="#bloque-4-convertir-la-boveda-en-repositorio-y-subirla" tabindex="-1">#</a></h3>
+<h3 class="step-h" id="bloque-4-convertir-la-boveda-en-repositorio-y-subirla"><span aria-hidden="true" class="step-num">4</span><span class="step-text"><span class="step-kicker">Bloque 4</span><span class="sr-only"> — </span><span class="step-title">Convertir la bóveda en repositorio y subirla</span></span><a aria-hidden="true" class="anchor" href="#bloque-4-convertir-la-boveda-en-repositorio-y-subirla" tabindex="-1">#</a></h3>
 <div class="code"><div class="code-bar"><span class="code-lang">powershell</span><button class="copy" type="button">Copiar</button></div><pre tabindex="0"><code class="language-powershell">cd $REPO_DIR
 git init -b main
 git config core.autocrlf false
@@ -450,7 +396,7 @@ git push -u origin main
 <div class="code"><div class="code-bar"><span class="code-lang">powershell</span><button class="copy" type="button">Copiar</button></div><pre tabindex="0"><code class="language-powershell">git config --global --add safe.directory ($REPO_DIR -replace '\\','/')
 </code></pre></div>
 <hr/>
-<h3 id="bloque-5-el-plugin-de-obsidian-la-automatizacion">Bloque 5 — El plugin de Obsidian (la automatización)<a aria-hidden="true" class="anchor" href="#bloque-5-el-plugin-de-obsidian-la-automatizacion" tabindex="-1">#</a></h3>
+<h3 class="step-h" id="bloque-5-el-plugin-de-obsidian-la-automatizacion"><span aria-hidden="true" class="step-num">5</span><span class="step-text"><span class="step-kicker">Bloque 5</span><span class="sr-only"> — </span><span class="step-title">El plugin de Obsidian (la automatización)</span></span><a aria-hidden="true" class="anchor" href="#bloque-5-el-plugin-de-obsidian-la-automatizacion" tabindex="-1">#</a></h3>
 <p>Esta es la pieza que hace que todo lo demás se mueva solo. Sin ella tendrías que ir a la terminal cada vez.</p>
 <p>En Obsidian: <strong>Configuración → Complementos de la comunidad</strong> → quitar <strong>Modo restringido</strong> → <strong>Explorar</strong> → buscar <strong>Git</strong>, el de <strong>Vinzent03</strong>. Instalar y activar.</p>
 <blockquote class="note">
@@ -521,7 +467,7 @@ git push -u origin main
 <p>Si en vez de eso se queja de la propiedad del directorio, es el mismo <code>safe.directory</code> del Bloque 4, visto desde Obsidian.</p>
 </aside>
 <hr/>
-<h3 id="bloque-6-limpiar-las-notas-antes-de-construir">Bloque 6 — Limpiar las notas antes de construir<a aria-hidden="true" class="anchor" href="#bloque-6-limpiar-las-notas-antes-de-construir" tabindex="-1">#</a></h3>
+<h3 class="step-h" id="bloque-6-limpiar-las-notas-antes-de-construir"><span aria-hidden="true" class="step-num">6</span><span class="step-text"><span class="step-kicker">Bloque 6</span><span class="sr-only"> — </span><span class="step-title">Limpiar las notas antes de construir</span></span><a aria-hidden="true" class="anchor" href="#bloque-6-limpiar-las-notas-antes-de-construir" tabindex="-1">#</a></h3>
 <p>Esto previene el error que te va a parar el primer build. Hazlo <strong>después</strong> del push, para que sea reversible con <code>git checkout</code>.</p>
 <p><strong>Primero mira qué va a tocar, sin modificar nada:</strong></p>
 <div class="code"><div class="code-bar"><span class="code-lang">powershell</span><button class="copy" type="button">Copiar</button></div><pre tabindex="0"><code class="language-powershell">Get-ChildItem -Path $RUTA_NOTAS -Recurse -Filter *.md | ForEach-Object {
@@ -563,7 +509,7 @@ git commit -m "Limpieza de frontmatter y portada"
 git push
 </code></pre></div>
 <hr/>
-<h3 id="bloque-7-quartz-en-local">Bloque 7 — Quartz en local<a aria-hidden="true" class="anchor" href="#bloque-7-quartz-en-local" tabindex="-1">#</a></h3>
+<h3 class="step-h" id="bloque-7-quartz-en-local"><span aria-hidden="true" class="step-num">7</span><span class="step-text"><span class="step-kicker">Bloque 7</span><span class="sr-only"> — </span><span class="step-title">Quartz en local</span></span><a aria-hidden="true" class="anchor" href="#bloque-7-quartz-en-local" tabindex="-1">#</a></h3>
 <p>Si la bóveda está en un pendrive o disco externo, fíjate en que Quartz se instala en <code>$env:USERPROFILE</code>, <strong>en el disco interno</strong>. Es a propósito.</p>
 <div class="code"><div class="code-bar"><span class="code-lang">powershell</span><button class="copy" type="button">Copiar</button></div><pre tabindex="0"><code class="language-powershell">cd $env:USERPROFILE
 git clone https://github.com/jackyzha0/quartz.git quartz
@@ -584,7 +530,7 @@ npx quartz build --serve
 <p>Si el build falla nombrando una nota, ve a la Parte B, sección <em>Los dos problemas</em>.</p>
 <p>Déjalo corriendo mientras miras la web. Para pararlo, <code>Ctrl+C</code>.</p>
 <hr/>
-<h3 id="bloque-8-llevar-quartz-al-repositorio">Bloque 8 — Llevar Quartz al repositorio<a aria-hidden="true" class="anchor" href="#bloque-8-llevar-quartz-al-repositorio" tabindex="-1">#</a></h3>
+<h3 class="step-h" id="bloque-8-llevar-quartz-al-repositorio"><span aria-hidden="true" class="step-num">8</span><span class="step-text"><span class="step-kicker">Bloque 8</span><span class="sr-only"> — </span><span class="step-title">Llevar Quartz al repositorio</span></span><a aria-hidden="true" class="anchor" href="#bloque-8-llevar-quartz-al-repositorio" tabindex="-1">#</a></h3>
 <div class="code"><div class="code-bar"><span class="code-lang">powershell</span><button class="copy" type="button">Copiar</button></div><pre tabindex="0"><code class="language-powershell">robocopy "$QUARTZ" "$REPO_DIR\site" /E /XD node_modules public content .git
 cd $REPO_DIR
 Test-Path ".\site\node_modules"
@@ -596,7 +542,7 @@ git commit -m "Anadir Quartz"
 git push
 </code></pre></div>
 <hr/>
-<h3 id="bloque-9-cloudflare">Bloque 9 — Cloudflare<a aria-hidden="true" class="anchor" href="#bloque-9-cloudflare" tabindex="-1">#</a></h3>
+<h3 class="step-h" id="bloque-9-cloudflare"><span aria-hidden="true" class="step-num">9</span><span class="step-text"><span class="step-kicker">Bloque 9</span><span class="sr-only"> — </span><span class="step-title">Cloudflare</span></span><a aria-hidden="true" class="anchor" href="#bloque-9-cloudflare" tabindex="-1">#</a></h3>
 <p>Esta parte es de navegador y de asistente. Dos pasos tuyos y el resto se puede automatizar.</p>
 <p><strong>9.1 MANUAL — Cuenta y conector</strong></p>
 <ol>
@@ -696,7 +642,7 @@ Hazlo en este orden exacto, y no despliegues hasta tener la proteccion puesta:
 <p><strong>9.5 — Ajustar el baseUrl</strong></p>
 <p>Cuando sepas tu URL definitiva, cambia en <code>site/quartz.config.yaml</code> el <code>baseUrl</code> de <code>localhost:8080</code> por tu dominio, y haz push. Solo afecta al RSS y al mapa del sitio, pero es un cabo suelto.</p>
 <hr/>
-<h3 id="bloque-10-comprobar-que-esta-protegida">Bloque 10 — Comprobar que está protegida<a aria-hidden="true" class="anchor" href="#bloque-10-comprobar-que-esta-protegida" tabindex="-1">#</a></h3>
+<h3 class="step-h" id="bloque-10-comprobar-que-esta-protegida"><span aria-hidden="true" class="step-num">10</span><span class="step-text"><span class="step-kicker">Bloque 10</span><span class="sr-only"> — </span><span class="step-title">Comprobar que está protegida</span></span><a aria-hidden="true" class="anchor" href="#bloque-10-comprobar-que-esta-protegida" tabindex="-1">#</a></h3>
 <p><strong>Que a ti te deje entrar no demuestra nada</strong>: tú tienes sesión.</p>
 <div class="code"><div class="code-bar"><span class="code-lang">powershell</span><button class="copy" type="button">Copiar</button></div><pre tabindex="0"><code class="language-powershell">curl.exe -s -i https://TUPROYECTO.pages.dev | Select-String -Pattern "location"
 </code></pre></div>
@@ -1002,6 +948,20 @@ nombres de equipo. El correo de contacto SI se queda. Si encuentras algo
 mas, paralo y avisame antes de subir.
 </code></pre></div>
 <hr/>
+<h2 id="licencia">Licencia<a aria-hidden="true" class="anchor" href="#licencia" tabindex="-1">#</a></h2>
+<p>Publicado bajo <strong>Creative Commons Reconocimiento-CompartirIgual 4.0 Internacional (CC BY-SA 4.0)</strong>.</p>
+<ul>
+<li><strong>Es gratis y libre.</strong> Cópiala, tradúcela, adáptala, republícala.</li>
+<li><strong>Cita al autor.</strong> Si la reutilizas, nombra a Francisco Gutiérrez García y enlaza al original.</li>
+<li><strong>Compártela igual.</strong> Las versiones derivadas llevan esta misma licencia. Nadie puede cerrar esto y presentarlo como suyo.</li>
+</ul>
+<p>Los comandos y fragmentos de código se ofrecen además bajo <strong>licencia MIT</strong>.</p>
+<p>© 2026 Francisco Gutiérrez García.</p>
+<p><strong>Sin garantías.</strong> Esta guía se ofrece tal cual. Toca configuración de seguridad de tu sistema y publica contenido en internet: entiende cada paso antes de ejecutarlo y verifica el resultado. El autor no se responsabiliza de pérdidas de datos ni de exposición de información.</p>
+<blockquote class="note">
+<p><strong>Transparencia.</strong> El montaje descrito se hizo en una sesión de trabajo asistida por IA, depurando los fallos sobre la marcha. Documenta lo que funcionó de verdad, errores incluidos. Donde un paso no se ejecutó exactamente como se describe, está marcado.</p>
+</blockquote>
+<hr/>
 <h2 id="creditos">Créditos<a aria-hidden="true" class="anchor" href="#creditos" tabindex="-1">#</a></h2>
 <ul>
 <li><a href="https://obsidian.md" rel="noopener noreferrer">Obsidian</a></li>
@@ -1014,6 +974,92 @@ mas, paralo y avisame antes de subir.
 <p>Si te ha servido y la reutilizas, cita de dónde salió. Es lo único que pido.</p>
 <p>© 2026 Francisco Gutiérrez García · CC BY-SA 4.0</p>
   </main>
+  <aside class="toc-side" aria-label="Índice de contenidos">
+    <p class="toc-title">Contenido</p>
+    <nav><ol class="toc-list">
+<li class="toc-h2"><a href="#el-problema-en-una-frase">El problema, en una frase</a></li>
+<li class="toc-h3"><a href="#las-soluciones-que-existen-y-por-que-fallan">Las soluciones que existen, y por qué fallan</a></li>
+<li class="toc-h3"><a href="#que-hay-publicado-sobre-esto">Qué hay publicado sobre esto</a></li>
+<li class="toc-h2"><a href="#de-donde-sale-esto">De dónde sale esto</a></li>
+<li class="toc-h2"><a href="#que-consigues">Qué consigues</a></li>
+<li class="toc-part"><a href="#parte-a-receta-rapida">PARTE A — RECETA RÁPIDA</a></li>
+<li class="toc-h3"><a href="#bloque-0-tus-datos">Bloque 0 — Tus datos</a></li>
+<li class="toc-h3"><a href="#bloque-1-instalar-git-y-node">Bloque 1 — Instalar Git y Node</a></li>
+<li class="toc-h3"><a href="#bloque-2-identidad-de-git">Bloque 2 — Identidad de Git</a></li>
+<li class="toc-h3"><a href="#bloque-3-manual-crear-el-repositorio">Bloque 3 — MANUAL: crear el repositorio</a></li>
+<li class="toc-h3"><a href="#bloque-4-convertir-la-boveda-en-repositorio-y-subirla">Bloque 4 — Convertir la bóveda en repositorio y subirla</a></li>
+<li class="toc-h3"><a href="#bloque-5-el-plugin-de-obsidian-la-automatizacion">Bloque 5 — El plugin de Obsidian (la automatización)</a></li>
+<li class="toc-h3"><a href="#bloque-6-limpiar-las-notas-antes-de-construir">Bloque 6 — Limpiar las notas antes de construir</a></li>
+<li class="toc-h3"><a href="#bloque-7-quartz-en-local">Bloque 7 — Quartz en local</a></li>
+<li class="toc-h3"><a href="#bloque-8-llevar-quartz-al-repositorio">Bloque 8 — Llevar Quartz al repositorio</a></li>
+<li class="toc-h3"><a href="#bloque-9-cloudflare">Bloque 9 — Cloudflare</a></li>
+<li class="toc-h3"><a href="#bloque-10-comprobar-que-esta-protegida">Bloque 10 — Comprobar que está protegida</a></li>
+<li class="toc-part"><a href="#parte-b-la-guia-explicada">PARTE B — LA GUÍA EXPLICADA</a></li>
+<li class="toc-h2"><a href="#las-piezas">Las piezas</a></li>
+<li class="toc-h2"><a href="#limites-del-plan-gratuito">Límites del plan gratuito</a></li>
+<li class="toc-h2"><a href="#el-plugin-de-obsidian">El plugin de Obsidian</a></li>
+<li class="toc-h2"><a href="#los-dos-problemas-que-vas-a-tener">Los dos problemas que vas a tener</a></li>
+<li class="toc-h3"><a href="#1-notas-que-empiezan-por">1. Notas que empiezan por ---</a></li>
+<li class="toc-h3"><a href="#2-la-portada-da-404">2. La portada da 404</a></li>
+<li class="toc-h2"><a href="#decisiones-de-diseno-y-por-que">Decisiones de diseño, y por qué</a></li>
+<li class="toc-h2"><a href="#sobre-conectar-claude-a-cloudflare">Sobre conectar Claude a Cloudflare</a></li>
+<li class="toc-h2"><a href="#el-agujero-que-casi-nadie-tapa">El agujero que casi nadie tapa</a></li>
+<li class="toc-h2"><a href="#mantenimiento">Mantenimiento</a></li>
+<li class="toc-h2"><a href="#que-no-hacer">Qué NO hacer</a></li>
+<li class="toc-h2"><a href="#si-publicas-tu-propia-version">Si publicas tu propia versión</a></li>
+<li class="toc-h2"><a href="#el-resultado">El resultado</a></li>
+<li class="toc-h2"><a href="#anexo-publicar-esta-guia-como-web">Anexo — Publicar esta guía como web</a></li>
+<li class="toc-h3"><a href="#con-que-construirla">Con qué construirla</a></li>
+<li class="toc-h3"><a href="#el-prompt">El prompt</a></li>
+<li class="toc-h2"><a href="#licencia">Licencia</a></li>
+<li class="toc-h2"><a href="#creditos">Créditos</a></li>
+</ol></nav>
+  </aside>
+</div>
+<button type="button" class="toc-fab" aria-expanded="false" aria-controls="toc-panel">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>
+  Índice
+</button>
+<div class="toc-panel" id="toc-panel" role="dialog" aria-label="Índice de contenidos">
+  <p class="toc-title">Contenido</p>
+  <nav><ol class="toc-list">
+<li class="toc-h2"><a href="#el-problema-en-una-frase">El problema, en una frase</a></li>
+<li class="toc-h3"><a href="#las-soluciones-que-existen-y-por-que-fallan">Las soluciones que existen, y por qué fallan</a></li>
+<li class="toc-h3"><a href="#que-hay-publicado-sobre-esto">Qué hay publicado sobre esto</a></li>
+<li class="toc-h2"><a href="#de-donde-sale-esto">De dónde sale esto</a></li>
+<li class="toc-h2"><a href="#que-consigues">Qué consigues</a></li>
+<li class="toc-part"><a href="#parte-a-receta-rapida">PARTE A — RECETA RÁPIDA</a></li>
+<li class="toc-h3"><a href="#bloque-0-tus-datos">Bloque 0 — Tus datos</a></li>
+<li class="toc-h3"><a href="#bloque-1-instalar-git-y-node">Bloque 1 — Instalar Git y Node</a></li>
+<li class="toc-h3"><a href="#bloque-2-identidad-de-git">Bloque 2 — Identidad de Git</a></li>
+<li class="toc-h3"><a href="#bloque-3-manual-crear-el-repositorio">Bloque 3 — MANUAL: crear el repositorio</a></li>
+<li class="toc-h3"><a href="#bloque-4-convertir-la-boveda-en-repositorio-y-subirla">Bloque 4 — Convertir la bóveda en repositorio y subirla</a></li>
+<li class="toc-h3"><a href="#bloque-5-el-plugin-de-obsidian-la-automatizacion">Bloque 5 — El plugin de Obsidian (la automatización)</a></li>
+<li class="toc-h3"><a href="#bloque-6-limpiar-las-notas-antes-de-construir">Bloque 6 — Limpiar las notas antes de construir</a></li>
+<li class="toc-h3"><a href="#bloque-7-quartz-en-local">Bloque 7 — Quartz en local</a></li>
+<li class="toc-h3"><a href="#bloque-8-llevar-quartz-al-repositorio">Bloque 8 — Llevar Quartz al repositorio</a></li>
+<li class="toc-h3"><a href="#bloque-9-cloudflare">Bloque 9 — Cloudflare</a></li>
+<li class="toc-h3"><a href="#bloque-10-comprobar-que-esta-protegida">Bloque 10 — Comprobar que está protegida</a></li>
+<li class="toc-part"><a href="#parte-b-la-guia-explicada">PARTE B — LA GUÍA EXPLICADA</a></li>
+<li class="toc-h2"><a href="#las-piezas">Las piezas</a></li>
+<li class="toc-h2"><a href="#limites-del-plan-gratuito">Límites del plan gratuito</a></li>
+<li class="toc-h2"><a href="#el-plugin-de-obsidian">El plugin de Obsidian</a></li>
+<li class="toc-h2"><a href="#los-dos-problemas-que-vas-a-tener">Los dos problemas que vas a tener</a></li>
+<li class="toc-h3"><a href="#1-notas-que-empiezan-por">1. Notas que empiezan por ---</a></li>
+<li class="toc-h3"><a href="#2-la-portada-da-404">2. La portada da 404</a></li>
+<li class="toc-h2"><a href="#decisiones-de-diseno-y-por-que">Decisiones de diseño, y por qué</a></li>
+<li class="toc-h2"><a href="#sobre-conectar-claude-a-cloudflare">Sobre conectar Claude a Cloudflare</a></li>
+<li class="toc-h2"><a href="#el-agujero-que-casi-nadie-tapa">El agujero que casi nadie tapa</a></li>
+<li class="toc-h2"><a href="#mantenimiento">Mantenimiento</a></li>
+<li class="toc-h2"><a href="#que-no-hacer">Qué NO hacer</a></li>
+<li class="toc-h2"><a href="#si-publicas-tu-propia-version">Si publicas tu propia versión</a></li>
+<li class="toc-h2"><a href="#el-resultado">El resultado</a></li>
+<li class="toc-h2"><a href="#anexo-publicar-esta-guia-como-web">Anexo — Publicar esta guía como web</a></li>
+<li class="toc-h3"><a href="#con-que-construirla">Con qué construirla</a></li>
+<li class="toc-h3"><a href="#el-prompt">El prompt</a></li>
+<li class="toc-h2"><a href="#licencia">Licencia</a></li>
+<li class="toc-h2"><a href="#creditos">Créditos</a></li>
+</ol></nav>
 </div>
 <footer class="site-footer">
   <p>© 2026 Francisco Gutiérrez García · Texto bajo licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" rel="license noopener noreferrer">CC BY-SA 4.0</a> · Código bajo licencia MIT</p>
@@ -1036,7 +1082,7 @@ mas, paralo y avisame antes de subir.
   document.querySelectorAll('.copy').forEach(function(btn){
     btn.addEventListener('click',function(){
       var text=btn.closest('.code').querySelector('pre').innerText.replace(/\n$/,'');
-      function done(ok){btn.textContent=ok?'¡Copiado!':'No se pudo copiar';btn.classList.toggle('ok',ok);setTimeout(function(){btn.textContent='Copiar';btn.classList.remove('ok')},1800)}
+      function done(ok){btn.textContent=ok?'Copiado':'No se pudo copiar';btn.classList.toggle('ok',ok);clearTimeout(btn._t);btn._t=setTimeout(function(){btn.textContent='Copiar';btn.classList.remove('ok')},1000)}
       if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(text).then(function(){done(true)},function(){done(fallback(text))})}
       else done(fallback(text));
     });
@@ -1044,7 +1090,7 @@ mas, paralo y avisame antes de subir.
   function fallback(t){var ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();var ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.remove();return ok}
 
   // Indice activo
-  var links={};document.querySelectorAll('.toc-side a').forEach(function(a){links[a.getAttribute('href').slice(1)]=a});
+  var side=document.querySelector('.toc-side');
   var heads=[].slice.call(document.querySelectorAll('main h2[id], main h3[id]'));
   var current=null;
   function spy(){
@@ -1052,11 +1098,23 @@ mas, paralo y avisame antes de subir.
     for(var i=0;i<heads.length;i++){if(heads[i].getBoundingClientRect().top<=y)id=heads[i].id;else break}
     if(id===current)return;current=id;
     document.querySelectorAll('.toc-list a.active').forEach(function(a){a.classList.remove('active');a.removeAttribute('aria-current')});
-    if(id){document.querySelectorAll('.toc-list a[href="#'+id+'"]').forEach(function(a){a.classList.add('active');a.setAttribute('aria-current','location')});
-      var l=links[id];if(l){var box=l.closest('.toc-side');var r=l.getBoundingClientRect();if(r.top<80||r.bottom>innerHeight-40)box.scrollTop+=r.top-innerHeight/3}}
+    if(!id)return;
+    document.querySelectorAll('.toc-list a[href="#'+id+'"]').forEach(function(a){a.classList.add('active');a.setAttribute('aria-current','location')});
+    var l=side.querySelector('a[href="#'+id+'"]');
+    if(l&&side.offsetParent!==null){var r=l.getBoundingClientRect();if(r.top<80||r.bottom>innerHeight-40)side.scrollTop+=r.top-innerHeight/3}
   }
   var st=false;addEventListener('scroll',function(){if(!st){st=true;requestAnimationFrame(function(){spy();st=false})}},{passive:true});spy();
-  document.querySelectorAll('.toc-mobile a').forEach(function(a){a.addEventListener('click',function(){a.closest('details').open=false})});
+
+  // Indice flotante
+  var fab=document.querySelector('.toc-fab'),panel=document.getElementById('toc-panel');
+  function setPanel(open){
+    panel.classList.toggle('open',open);fab.setAttribute('aria-expanded',open);
+    if(open){var a=panel.querySelector('a.active')||panel.querySelector('a');if(a){a.scrollIntoView({block:'center'});a.focus({preventScroll:true})}}
+  }
+  fab.addEventListener('click',function(){setPanel(!panel.classList.contains('open'))});
+  panel.querySelectorAll('a').forEach(function(a){a.addEventListener('click',function(){setPanel(false)})});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&panel.classList.contains('open')){setPanel(false);fab.focus()}});
+  document.addEventListener('click',function(e){if(panel.classList.contains('open')&&!panel.contains(e.target)&&!fab.contains(e.target))setPanel(false)});
 
   // Visor de imagenes
   var dlg=document.querySelector('dialog.lightbox'),big=dlg.querySelector('img'),cap=dlg.querySelector('p');
